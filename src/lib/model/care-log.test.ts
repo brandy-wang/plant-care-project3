@@ -65,3 +65,27 @@ describe("AC2 — loss correction from observed intervals", () => {
     expect(lossCorrection(12, [2])).toBe(2);
   });
 });
+
+describe("AC3 — a 'still wet' check lowers the correction", () => {
+  it("caps the correction when the soil was still wet after the predicted day", () => {
+    // Intervals alone say ×2 (dries in 6 of 12 days), but it was still wet on day 7.
+    expect(lossCorrection(12, [6, 6], 7)).toBe(1.5);
+  });
+
+  it("does nothing when the still-wet check came before the predicted day", () => {
+    expect(lossCorrection(12, [6, 6], 3)).toBe(2);
+  });
+
+  it("works with no watering intervals yet", () => {
+    expect(lossCorrection(10, [], 14)).toBeCloseTo(10 / 15, 10);
+  });
+
+  it("still clamps to the minimum", () => {
+    expect(lossCorrection(10, [], 30)).toBe(0.5);
+  });
+
+  it("rejects a negative or fractional still-wet day", () => {
+    expect(() => lossCorrection(10, [], -1)).toThrow(/stillWetAfterDays/);
+    expect(() => lossCorrection(10, [], 2.5)).toThrow(RangeError);
+  });
+});
