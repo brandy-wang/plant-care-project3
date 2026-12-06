@@ -81,3 +81,44 @@ describe("AC5 — watering prediction range", () => {
     );
   });
 });
+
+describe("AC4 — care-log loss correction", () => {
+  it("leaves the prediction unchanged with correction 1", () => {
+    expect(predictWatering(pothos, livingRoom, { lossCorrection: 1 })).toEqual(
+      predictWatering(pothos, livingRoom),
+    );
+  });
+
+  it("reports the correction it used", () => {
+    expect(predictWatering(pothos, livingRoom).factors.lossCorrection).toBe(1);
+    expect(predictWatering(pothos, livingRoom, { lossCorrection: 1.5 }).factors.lossCorrection).toBe(1.5);
+  });
+
+  it("roughly halves the pothos range when the plant dries twice as fast (4–7 days)", () => {
+    const p = predictWatering(pothos, livingRoom, { lossCorrection: 2 });
+    expect(p.earliestDays).toBe(4);
+    expect(p.latestDays).toBe(7);
+    expect(p.factors.lossLPerDay).toBeCloseTo(2 * 0.02778, 4);
+  });
+
+  it("rejects a correction outside 0.5–2", () => {
+    expect(() => predictWatering(pothos, livingRoom, { lossCorrection: 0.4 })).toThrow(/lossCorrection/);
+    expect(() => predictWatering(pothos, livingRoom, { lossCorrection: 2.1 })).toThrow(RangeError);
+  });
+
+  it("property: a larger correction never makes watering later", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.5, max: 2, noNaN: true }),
+        fc.double({ min: 0.5, max: 2, noNaN: true }),
+        (a, b) => {
+          const [lo, hi] = a <= b ? [a, b] : [b, a];
+          const slow = predictWatering(pothos, livingRoom, { lossCorrection: lo });
+          const fast = predictWatering(pothos, livingRoom, { lossCorrection: hi });
+          expect(fast.earliestDays).toBeLessThanOrEqual(slow.earliestDays);
+          expect(fast.latestDays).toBeLessThanOrEqual(slow.latestDays);
+        },
+      ),
+    );
+  });
+});
