@@ -1,0 +1,31 @@
+- generic [active] [ref=f3e1]:
+  - main [ref=f3e2]:
+    - link "← All plants" [ref=f3e3] [cursor=pointer]:
+      - /url: /
+    - heading "Snake plant" [level=1] [ref=f3e4]
+    - paragraph [ref=f3e5]: Bedroom corner, 2 m from a west window · 21 °C, 40% RH
+    - region "Why" [ref=f3e6]:
+      - paragraph [ref=f3e7]: Water in 9–13 days
+      - heading "Why" [level=2] [ref=f3e8]
+      - list [ref=f3e9]:
+        - listitem [ref=f3e10]:
+          - generic [ref=f3e11]:
+            - generic [ref=f3e12]: Humidity
+            - generic [ref=f3e13]: VPD 1.49 kPa
+            - generic [ref=f3e14]: typical
+          - paragraph [ref=f3e15]: The air's drying pull (vapour pressure deficit) is 1.49 kPa; that's typical for a heated room.
+        - listitem [ref=f3e16]:
+          - generic [ref=f3e17]:
+            - generic [ref=f3e18]: Light
+            - generic [ref=f3e19]: DLI 1.5 mol/m²/day
+            - generic [ref=f3e20]: waters later
+          - paragraph [ref=f3e21]: The plant gets 1.5 mol/m²/day — low light.
+        - listitem [ref=f3e22]:
+          - generic [ref=f3e23]:
+            - generic [ref=f3e24]: Pot & soil
+            - generic [ref=f3e25]: 20 cm pot, cactus mix
+            - generic [ref=f3e26]: typical
+          - paragraph [ref=f3e27]: Cactus mix holds about 12% plant-available water and this plant can use 80% of it, a budget of 543 mL; it loses about 49 mL/day.
+      - paragraph [ref=f3e28]: "How it's calculated: 543 mL ÷ 49 mL/day ≈ 11.0 days, ±15% for uncertainty in drying rate."
+  - button "Open Next.js Dev Tools" [ref=f3e34] [cursor=pointer]
+  - alert [ref=f3e38]

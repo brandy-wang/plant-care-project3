@@ -1,0 +1,31 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - link "← All plants" [ref=f1e3] [cursor=pointer]:
+      - /url: /
+    - heading "Golden pothos" [level=1] [ref=f1e4]
+    - paragraph [ref=f1e5]: Living room, east window · 22 °C, 50% RH
+    - region "Why" [ref=f1e6]:
+      - paragraph [ref=f1e7]: Water in 9–13 days
+      - heading "Why" [level=2] [ref=f1e8]
+      - list [ref=f1e9]:
+        - listitem [ref=f1e10]:
+          - generic [ref=f1e11]:
+            - generic [ref=f1e12]: Humidity
+            - generic [ref=f1e13]: VPD 1.32 kPa
+            - generic [ref=f1e14]: typical
+          - paragraph [ref=f1e15]: The air's drying pull (vapour pressure deficit) is 1.32 kPa; that's typical for a heated room.
+        - listitem [ref=f1e16]:
+          - generic [ref=f1e17]:
+            - generic [ref=f1e18]: Light
+            - generic [ref=f1e19]: DLI 5.0 mol/m²/day
+            - generic [ref=f1e20]: typical
+          - paragraph [ref=f1e21]: The plant gets 5.0 mol/m²/day — medium light.
+        - listitem [ref=f1e22]:
+          - generic [ref=f1e23]:
+            - generic [ref=f1e24]: Pot & soil
+            - generic [ref=f1e25]: 15 cm pot, standard mix
+            - generic [ref=f1e26]: typical
+          - paragraph [ref=f1e27]: Standard mix holds about 25% plant-available water and this plant can use 50% of it, a budget of 298 mL; it loses about 28 mL/day.
+      - paragraph [ref=f1e28]: "How it's calculated: 298 mL ÷ 28 mL/day ≈ 10.7 days, ±15% for uncertainty in drying rate."
+  - button "Open Next.js Dev Tools" [ref=f1e34] [cursor=pointer]
+  - alert [ref=f1e38]

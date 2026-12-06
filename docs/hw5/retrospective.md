@@ -40,7 +40,7 @@ Until now, Claude's view of the app stopped at Vitest in a node environment. The
 Next.js app, read the rendered page through its accessibility tree, click through each plant, take screenshots
 and read the browser console.
 
-In the demo ([result](mcp-demo-result.md), [full session log](mcp-demo-session.jsonl)), a headless Claude Code
+In the demo ([result](mcp-demo-run1/mcp-demo-result.md), [full session log](mcp-demo-run1/mcp-demo-session.jsonl)), a headless Claude Code
 session made 18 tool calls: `browser_navigate`, `browser_snapshot`, `browser_take_screenshot` and
 `browser_console_messages`, across the home page and three plant pages. It confirmed that **all three ranges matched
 the model** (pothos 9–13, calathea 10–14, snake plant 9–13 days) on both the list and the detail page, and that each
@@ -52,6 +52,11 @@ a `<Suspense>` boundary, which Next 16's Cache Components flags. The page still 
 why I never noticed it when checking by hand. The only visible sign is a small "1 Insight" badge in the dev
 overlay. This is exactly the class of problem the MCP exists for: it lives in the framework at render time, not in
 any function I can unit-test.
+
+I then fixed it the way the bundled Next 16 docs recommend: a static shell with the `params`-reading part streamed
+inside `<Suspense>`, and a skeleton fallback with no numbers. I re-ran the same demo as a regression check
+([run 2](mcp-demo-run2/mcp-demo-result.md)): same ranges, **zero console errors**. The MCP turned "check the UI by
+hand" into a repeatable find → fix → verify loop.
 
 This matters for my project specifically: the core promise is *"never a number without its why"*, and that's a
 property of the rendered page, not of any single function. Unit tests can prove `explainWatering` returns reasons.
@@ -73,7 +78,6 @@ Only a browser can prove the user sees them next to the right number.
 - **A `PostToolUse` hook** that runs `npx vitest related <file> --run` after every edit in `src/lib/**`.
   The skill makes Claude *run* tests at the right moments, and a hook would make it impossible not to.
 - **Widen Stryker to all of `src/lib/**`.** In run 2 I had to pass `--mutate` by hand to cover `accuracy.ts`.
-- **Fix the `params`-outside-`<Suspense>` error the MCP found**, then rerun the demo as a regression check.
 - **A `/check-ui` skill** that wraps the Playwright demo prompt: start from the plant list, check every
   range against the model, screenshot, report a pass/fail table. Run it after any change in `src/app/**`.
 - **A reviewer sub-agent** for the approval gate. It would read the proposed ACs against `docs/PRD.md` and

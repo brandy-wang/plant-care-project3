@@ -52,7 +52,8 @@ and read-only file tools. The script saves:
 - screenshots: `docs/hw5/screenshots/{home,pothos,calathea,snake-plant}.png`
 
 The script passes the same server as `.mcp.json` plus `--headless --output-dir docs/hw5/screenshots`, so screenshots
-land in the repo. You can also paste the prompt below into an interactive session.
+land in the repo. Each run's outputs were then moved into their own folder: `docs/hw5/mcp-demo-run1/` (found the
+bug) and `docs/hw5/mcp-demo-run2/` (after the fix). You can also paste the prompt below into an interactive session.
 
 Prompt:
 
@@ -72,11 +73,11 @@ Expected model ranges (from `predictWatering`, unrounded `python3` check):
 | Calathea orbifolia | 10–14 days |
 | Snake plant | 9–13 days |
 
-### Result
+### Result, run 1: found a bug
 Run on 6 Dec 2026 with `./scripts/hw5-mcp-demo.sh`: 19 turns, 18 tool calls
 (`browser_navigate`, `browser_snapshot`, `browser_take_screenshot`, `browser_console_messages`, plus `Grep` to read
-the expected-ranges table). Full report: [mcp-demo-result.md](mcp-demo-result.md). Raw session:
-[mcp-demo-session.jsonl](mcp-demo-session.jsonl).
+the expected-ranges table). Full report: [mcp-demo-run1/mcp-demo-result.md](mcp-demo-run1/mcp-demo-result.md). Raw session:
+[mcp-demo-run1/mcp-demo-session.jsonl](mcp-demo-run1/mcp-demo-session.jsonl).
 
 | Plant | Home page | Plant page | Expected | Console | |
 |---|---|---|---|---|---|
@@ -88,11 +89,27 @@ the expected-ranges table). Full report: [mcp-demo-result.md](mcp-demo-result.md
 **Bug found:** every `/plants/[id]` page logs `Route "/plants/[id]": Next.js encountered URL data during
 prerendering or a navigation`, because `PlantPage` reads `params` outside `<Suspense>` (Next 16 Cache Components).
 No unit test could see it, and the page looks fine by eye except for the dev overlay's "1 Insight" badge. Evidence:
-`docs/hw5/screenshots/console-*.log`.
+`docs/hw5/mcp-demo-run1/screenshots/console-*.log`.
 
-Screenshots: [home](screenshots/home.png) · [pothos](screenshots/pothos.png) ·
-[calathea](screenshots/calathea.png) · [snake plant](screenshots/snake-plant.png). Page snapshots (accessibility
-trees the MCP read): `screenshots/page-*.yml`.
+Screenshots: [home](mcp-demo-run1/screenshots/home.png) · [pothos](mcp-demo-run1/screenshots/pothos.png) ·
+[calathea](mcp-demo-run1/screenshots/calathea.png) · [snake plant](mcp-demo-run1/screenshots/snake-plant.png). Page
+snapshots (accessibility trees the MCP read): `mcp-demo-run1/screenshots/page-*.yml`.
+
+### Fix, then run 2 as a regression check
+Following the bundled Next 16 docs (`guides/instant-navigation.md`, the "stream" fix for `instant-shell-url-data`),
+`src/app/plants/[id]/page.tsx` now renders the back link as a static shell and moves everything that reads
+`params` into a `PlantDetails` component inside `<Suspense>`. The fallback is a skeleton with no numbers, so the
+"never a number without its why" rule holds while loading. The other option, `export const instant = false`, only
+opts the route out of the check, so I didn't use it. `npm run build` still prerenders `/plants/pothos`, `/calathea`
+and `/snake-plant` as static.
+
+Re-running `./scripts/hw5-mcp-demo.sh` gave the same ranges for all three plants and **0 console errors on every
+page** (all four `console-*.log` files have no `[ERROR]` lines). Report:
+[mcp-demo-run2/mcp-demo-result.md](mcp-demo-run2/mcp-demo-result.md) · session:
+[mcp-demo-run2/mcp-demo-session.jsonl](mcp-demo-run2/mcp-demo-session.jsonl) · screenshots:
+[pothos](mcp-demo-run2/screenshots/pothos.png) and the rest in `mcp-demo-run2/screenshots/`.
+
+That's a complete find → fix → verify loop driven through the MCP.
 
 📸 Still to add by hand: `/mcp` in an interactive session showing `playwright` connected. It's currently
 **rejected** in your settings, so re-enable it in `/mcp` first.

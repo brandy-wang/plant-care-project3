@@ -1,0 +1,25 @@
+- main [ref=e2]:
+  - heading "Your plants" [level=1] [ref=e3]
+  - paragraph [ref=e4]: Predicted from your room's light, humidity and pot — tap a plant to see why.
+  - list [ref=e5]:
+    - listitem [ref=e6]:
+      - link "Golden pothos Living room, east window 9–13 days" [ref=e7] [cursor=pointer]:
+        - /url: /plants/pothos
+        - generic [ref=e8]:
+          - generic [ref=e9]: Golden pothos
+          - generic [ref=e10]: Living room, east window
+        - generic [ref=e11]: 9–13 days
+    - listitem [ref=e12]:
+      - link "Calathea orbifolia Bathroom, frosted north window 10–14 days" [ref=e13] [cursor=pointer]:
+        - /url: /plants/calathea
+        - generic [ref=e14]:
+          - generic [ref=e15]: Calathea orbifolia
+          - generic [ref=e16]: Bathroom, frosted north window
+        - generic [ref=e17]: 10–14 days
+    - listitem [ref=e18]:
+      - link "Snake plant Bedroom corner, 2 m from a west window 9–13 days" [ref=e19] [cursor=pointer]:
+        - /url: /plants/snake-plant
+        - generic [ref=e20]:
+          - generic [ref=e21]: Snake plant
+          - generic [ref=e22]: Bedroom corner, 2 m from a west window
+        - generic [ref=e23]: 9–13 days
