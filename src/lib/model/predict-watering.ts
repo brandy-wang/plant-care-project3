@@ -1,5 +1,7 @@
 import { potWaterBudgetL, type SoilType, type WateringPreference } from "./pot";
 import { vpdKPa } from "./vpd";
+import { MAX_LOSS_CORRECTION, MIN_LOSS_CORRECTION } from "./care-log";
+import { assertInRange } from "./validate";
 import { dailyWaterLossL } from "./water-loss";
 
 // ±15 % uncertainty on evapotranspiration (docs/model-science.md#prediction-range).
@@ -27,6 +29,13 @@ export type WateringFactors = {
   budgetL: number;
   lossLPerDay: number;
   centralDays: number;
+  /** Care-log multiplier on daily loss (1 = no logs yet). */
+  lossCorrection: number;
+};
+
+export type PredictOptions = {
+  /** From lossCorrection() in care-log.ts; 0.5–2. */
+  lossCorrection?: number;
 };
 
 export type WateringPrediction = {
@@ -42,10 +51,15 @@ function clampDays(days: number): number {
 }
 
 /** Predict how many days until a plant needs water, as a range with its factors. */
-export function predictWatering(plant: PlantInput, env: EnvInput): WateringPrediction {
+export function predictWatering(
+  plant: PlantInput,
+  env: EnvInput,
+  { lossCorrection = 1 }: PredictOptions = {},
+): WateringPrediction {
+  assertInRange("lossCorrection", lossCorrection, MIN_LOSS_CORRECTION, MAX_LOSS_CORRECTION);
   const vpd = vpdKPa(env.tempC, env.rhPct);
   const budgetL = potWaterBudgetL(plant.potDiameterCm, plant.soil, plant.preference);
-  const lossLPerDay = dailyWaterLossL(vpd, env.dli, plant.potDiameterCm);
+  const lossLPerDay = dailyWaterLossL(vpd, env.dli, plant.potDiameterCm) * lossCorrection;
 
   const fastLoss = lossLPerDay * (1 + ET_UNCERTAINTY);
   const slowLoss = lossLPerDay * (1 - ET_UNCERTAINTY);
@@ -55,6 +69,6 @@ export function predictWatering(plant: PlantInput, env: EnvInput): WateringPredi
     earliestDays: clampDays(Math.floor(budgetL / fastLoss)),
     latestDays,
     capped: latestDays === MAX_PREDICTION_DAYS,
-    factors: { vpdKPa: vpd, dli: env.dli, budgetL, lossLPerDay, centralDays: budgetL / lossLPerDay },
+    factors: { vpdKPa: vpd, dli: env.dli, budgetL, lossLPerDay, centralDays: budgetL / lossLPerDay, lossCorrection },
   };
 }
