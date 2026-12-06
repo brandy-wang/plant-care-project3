@@ -21,7 +21,7 @@ mkdir -p "$OUT/screenshots"
 # Start the dev server unless something already answers on :3000.
 DEV_PID=""
 if ! (exec 3<>/dev/tcp/127.0.0.1/3000) 2>/dev/null; then
-  npm run dev >"$OUT/dev-server.log" 2>&1 &
+  npm run dev >"${TMPDIR:-/tmp}/hw5-dev-server.log" 2>&1 &
   DEV_PID=$!
   for _ in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/3000) 2>/dev/null && break; sleep 1; done
 fi
@@ -59,4 +59,6 @@ with open(dst, "w") as f:
     f.write(result["result"] + "\n")
 print(open(dst).read())
 EOF
+# The session may save screenshots by bare filename (relative to the repo root): collect them.
+for f in home.png pothos.png calathea.png snake-plant.png; do if [[ -f "$f" ]]; then mv "$f" "$OUT/screenshots/"; fi; done
 ls "$OUT/screenshots"

@@ -34,11 +34,13 @@ default. If Chrome isn't installed, add `--browser chromium` to the server args 
      }
    }
    ```
-3. Check it: `claude mcp list`. Straight after adding, this printed
+3. Check it: `claude mcp list` or `claude mcp get playwright`. Straight after adding, this printed
    `playwright: npx @playwright/mcp@latest - ⏸ Pending approval (run \`claude\` to approve)`. Project-scope
    servers from a cloned repo don't run until you approve them, which is a useful safety default.
 4. Run `claude` in the repo once: sign in with `/login` if asked, approve the `playwright` server, and check
-   `/mcp` lists it as connected with its `browser_*` tools.
+   `/mcp` lists it as connected with its `browser_*` tools. If you decline the prompt by mistake,
+   `claude mcp get playwright` shows `✘ Rejected (see disabledMcpjsonServers in settings)`, which happened here. Re-enable
+   it from `/mcp`.
 5. Start the app in another terminal: `export PATH=~/.local/node/bin:$PATH && npm run dev`.
 
 ## Demo workflow: check every plant's range and "why" against the model
@@ -71,8 +73,29 @@ Expected model ranges (from `predictWatering`, unrounded `python3` check):
 | Snake plant | 9–13 days |
 
 ### Result
-See [mcp-demo-result.md](mcp-demo-result.md) (generated) and `docs/hw5/screenshots/`. 📸 Also add a screenshot of
-`/mcp` showing `playwright` connected.
+Run on 6 Dec 2026 with `./scripts/hw5-mcp-demo.sh`: 19 turns, 18 tool calls
+(`browser_navigate`, `browser_snapshot`, `browser_take_screenshot`, `browser_console_messages`, plus `Grep` to read
+the expected-ranges table). Full report: [mcp-demo-result.md](mcp-demo-result.md). Raw session:
+[mcp-demo-session.jsonl](mcp-demo-session.jsonl).
+
+| Plant | Home page | Plant page | Expected | Console | |
+|---|---|---|---|---|---|
+| Golden pothos | 9–13 days | 9–13 days | 9–13 | 1 Next.js error | range ✅ |
+| Calathea orbifolia | 10–14 days | 10–14 days | 10–14 | 1 Next.js error | range ✅ |
+| Snake plant | 9–13 days | 9–13 days | 9–13 | 1 Next.js error | range ✅ |
+| Home page | n/a | n/a | n/a | 0 errors | ✅ |
+
+**Bug found:** every `/plants/[id]` page logs `Route "/plants/[id]": Next.js encountered URL data during
+prerendering or a navigation`, because `PlantPage` reads `params` outside `<Suspense>` (Next 16 Cache Components).
+No unit test could see it, and the page looks fine by eye except for the dev overlay's "1 Insight" badge. Evidence:
+`docs/hw5/screenshots/console-*.log`.
+
+Screenshots: [home](screenshots/home.png) · [pothos](screenshots/pothos.png) ·
+[calathea](screenshots/calathea.png) · [snake plant](screenshots/snake-plant.png). Page snapshots (accessibility
+trees the MCP read): `screenshots/page-*.yml`.
+
+📸 Still to add by hand: `/mcp` in an interactive session showing `playwright` connected. It's currently
+**rejected** in your settings, so re-enable it in `/mcp` first.
 
 ## What this enables
 - **End-to-end checks of the "never a number without its why" rule**: Claude can see that the page shows a

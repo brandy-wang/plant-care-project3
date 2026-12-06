@@ -1,6 +1,5 @@
 # HW5 retrospective: custom skill + MCP
 
-> **Draft.** Section 2 needs the result of the Playwright demo; replace the ⟨…⟩ parts after running it.
 > Edit the wording into your own voice before submitting.
 
 ## 1. How did the custom skill change my workflow?
@@ -41,19 +40,40 @@ Until now, Claude's view of the app stopped at Vitest in a node environment. The
 Next.js app, read the rendered page through its accessibility tree, click through each plant, take screenshots
 and read the browser console.
 
-In the demo, Claude compared each plant's range on the page with `predictWatering` and checked that every page
-showed its "why" reasons. ⟨Result: e.g. "all three plants matched (9–13, 10–14, 9–13 days); no console errors"
-or "found …"⟩. This matters for my project specifically: the core promise is *"never a number without its
-why"*, and that's a property of the rendered page, not of any single function. Unit tests can prove
-`explainWatering` returns reasons. Only a browser can prove the user sees them next to the right number.
+In the demo ([result](mcp-demo-result.md), [full session log](mcp-demo-session.jsonl)), a headless Claude Code
+session made 18 tool calls: `browser_navigate`, `browser_snapshot`, `browser_take_screenshot` and
+`browser_console_messages`, across the home page and three plant pages. It confirmed that **all three ranges matched
+the model** (pothos 9–13, calathea 10–14, snake plant 9–13 days) on both the list and the detail page, and that each
+WhyCard shows humidity, light and pot reasons with their numbers.
 
-Setup friction: the Claude CLI wasn't installed (the desktop app doesn't put it on PATH), and the project
-sandbox blocks local port binding, so the dev server runs in my own terminal. ⟨Add anything else you ran into.⟩
+**It also found a bug that 78 unit tests and Stryker at 100 % couldn't.** Every `/plants/[id]` page logs a Next.js
+error: *Route "/plants/[id]": Next.js encountered URL data during prerendering*. `PlantPage` reads `params` outside
+a `<Suspense>` boundary, which Next 16's Cache Components flags. The page still renders correctly, which is
+why I never noticed it when checking by hand. The only visible sign is a small "1 Insight" badge in the dev
+overlay. This is exactly the class of problem the MCP exists for: it lives in the framework at render time, not in
+any function I can unit-test.
+
+This matters for my project specifically: the core promise is *"never a number without its why"*, and that's a
+property of the rendered page, not of any single function. Unit tests can prove `explainWatering` returns reasons.
+Only a browser can prove the user sees them next to the right number.
+
+**Setup friction (and what it taught me):**
+- The `claude` CLI wasn't on PATH, because the desktop app keeps its own copy. I used the bundled binary to run
+  `claude mcp add --scope project`.
+- The project sandbox blocks local ports and `curl`, so Claude couldn't start or check the dev server itself. The
+  demo script runs outside it.
+- Project `.mcp.json` servers need explicit approval, and mine ended up **rejected** in settings after
+  onboarding. That's a good safety default for cloned repos, but it means the config alone isn't enough. A
+  headless `claude -p --mcp-config` run, or re-approving in `/mcp`, is needed.
+- The first headless run failed with `Not logged in`, and the CLI sign-in had to be done by hand.
+- The session saved screenshots by bare filename, so they landed in the repo root instead of the MCP's
+  `--output-dir`. I fixed the script to collect them.
 
 ## 3. What would I build next?
 - **A `PostToolUse` hook** that runs `npx vitest related <file> --run` after every edit in `src/lib/**`.
   The skill makes Claude *run* tests at the right moments, and a hook would make it impossible not to.
 - **Widen Stryker to all of `src/lib/**`.** In run 2 I had to pass `--mutate` by hand to cover `accuracy.ts`.
+- **Fix the `params`-outside-`<Suspense>` error the MCP found**, then rerun the demo as a regression check.
 - **A `/check-ui` skill** that wraps the Playwright demo prompt: start from the plant list, check every
   range against the model, screenshot, report a pass/fail table. Run it after any change in `src/app/**`.
 - **A reviewer sub-agent** for the approval gate. It would read the proposed ACs against `docs/PRD.md` and
