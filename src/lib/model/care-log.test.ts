@@ -36,6 +36,7 @@ describe("AC1 — watering intervals from care events", () => {
       { day: 2, kind: "watered" },
     ];
     expect(() => wateringIntervals(events)).toThrow(RangeError);
+    expect(() => wateringIntervals(events)).toThrow(/day must not go backwards/);
   });
 });
 
