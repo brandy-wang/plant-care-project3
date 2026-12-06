@@ -13,7 +13,9 @@ Prerequisites: Node 22 at `~/.local/node/bin` (see CLAUDE.md) and Google Chrome,
 default. If Chrome isn't installed, add `--browser chromium` to the server args and run
 `npx playwright install chromium` once.
 
-1. Install the Claude Code CLI (it wasn't on this machine; the desktop app has its own copy):
+1. Get the Claude Code CLI. It wasn't on PATH here, so the server was added with the copy the desktop app
+   ships (`~/Library/Application Support/Claude/claude-code/2.1.335/…/claude.app/Contents/MacOS/claude`).
+   For a normal install:
    ```bash
    curl -fsSL https://claude.ai/install.sh | bash
    ```
@@ -23,7 +25,8 @@ default. If Chrome isn't installed, add `--browser chromium` to the server args 
    export PATH=~/.local/node/bin:$PATH
    claude mcp add --scope project playwright -- npx @playwright/mcp@latest
    ```
-   This writes `.mcp.json`:
+   Output: `Added stdio MCP server playwright with command: npx @playwright/mcp@latest to project config`.
+   This wrote the committed [`.mcp.json`](../../.mcp.json) (commit `01a72f6`):
    ```json
    {
      "mcpServers": {
@@ -31,19 +34,33 @@ default. If Chrome isn't installed, add `--browser chromium` to the server args 
      }
    }
    ```
-3. Check it: `claude mcp list` should show `playwright: npx @playwright/mcp@latest - ✓ Connected`.
-4. Start a **new** Claude Code session in the repo (`claude` in a terminal, or a new desktop session on this
-   folder). Approve the project MCP server when asked. `/mcp` should list `playwright` with its tools.
+3. Check it: `claude mcp list`. Straight after adding, this printed
+   `playwright: npx @playwright/mcp@latest - ⏸ Pending approval (run \`claude\` to approve)`. Project-scope
+   servers from a cloned repo don't run until you approve them, which is a useful safety default.
+4. Run `claude` in the repo once: sign in with `/login` if asked, approve the `playwright` server, and check
+   `/mcp` lists it as connected with its `browser_*` tools.
 5. Start the app in another terminal: `export PATH=~/.local/node/bin:$PATH && npm run dev`.
 
 ## Demo workflow: check every plant's range and "why" against the model
-Prompt used in the new session:
+**One command:** `./scripts/hw5-mcp-demo.sh` (needs step 4's sign-in). It starts the dev server if needed and runs a
+headless Claude Code session (`claude -p`) with the Playwright MCP. That session may use only `mcp__playwright__*`
+and read-only file tools. The script saves:
+- the full session log: `docs/hw5/mcp-demo-session.jsonl` (every MCP tool call and result)
+- the final report: `docs/hw5/mcp-demo-result.md`
+- screenshots: `docs/hw5/screenshots/{home,pothos,calathea,snake-plant}.png`
 
-> Use the Playwright MCP. Open http://localhost:3000. For every plant on the home page: read the range shown,
-> open its page, read the WhyCard, and take a screenshot to `docs/hw5/screenshots/<id>.png`. Compare each
-> range with `predictWatering` for that plant in `src/lib/plants/sample-plants.ts` (compute it with a vitest
-> one-off or by reading the tests, don't do the maths yourself). Check the browser console for errors. Report a
-> table: plant, range on the page, range from the model, why-reasons shown, console errors, pass/fail.
+The script passes the same server as `.mcp.json` plus `--headless --output-dir docs/hw5/screenshots`, so screenshots
+land in the repo. You can also paste the prompt below into an interactive session.
+
+Prompt:
+
+> Use the Playwright MCP. Open http://localhost:3000. For every plant on the home page: read the watering range
+> shown, open its page, read the WhyCard (range and the reasons), and take a full-page screenshot named
+> <plant-id>.png (also one of the home page named home.png). Check the browser console for errors on each page.
+> Compare each range on the page with the expected model ranges in the table in docs/hw5/mcp-playwright.md
+> (section "Expected model ranges"). Do not edit any files. Finish with a markdown table: plant, range on home
+> page, range on plant page, why-reasons shown (short), console errors, pass/fail; then one line on anything that
+> looks wrong.
 
 Expected model ranges (from `predictWatering`, unrounded `python3` check):
 
@@ -54,8 +71,8 @@ Expected model ranges (from `predictWatering`, unrounded `python3` check):
 | Snake plant | 9–13 days |
 
 ### Result
-📸 *To fill in after running the demo:* paste the session's result table here, and commit the screenshots in
-`docs/hw5/screenshots/`. Add a screenshot of `/mcp` showing the server connected.
+See [mcp-demo-result.md](mcp-demo-result.md) (generated) and `docs/hw5/screenshots/`. 📸 Also add a screenshot of
+`/mcp` showing `playwright` connected.
 
 ## What this enables
 - **End-to-end checks of the "never a number without its why" rule**: Claude can see that the page shows a
@@ -66,8 +83,11 @@ Expected model ranges (from `predictWatering`, unrounded `python3` check):
 - **Screenshots as evidence** for HW write-ups without manual capture.
 
 ## Limits
-- Needs `npm run dev` running. The MCP doesn't start the app.
-- The project's sandbox blocks local port binding (Stryker hit `EPERM listen` in skill run 2), so the dev
-  server may need to run in your own terminal rather than inside a Claude-run command.
+- Needs `npm run dev` running. The MCP doesn't start the app (the demo script does).
+- The project's sandbox blocks local port binding (Stryker hit `EPERM listen` in skill run 2), so Claude can't
+  start the dev server inside the sandbox. `curl` is also on the deny list, so Claude can't check pages without
+  a browser tool. That's exactly the gap the MCP fills.
+- A headless `claude -p` run needs a signed-in CLI. The first attempt here failed with
+  `Not logged in · Please run /login`.
 - `@latest` isn't pinned. For a reproducible course submission, pin a version after the demo works
   (`npx @playwright/mcp@<version>`).
