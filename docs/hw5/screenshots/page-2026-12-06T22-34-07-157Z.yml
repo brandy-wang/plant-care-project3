@@ -1,0 +1,31 @@
+- generic [active] [ref=f2e1]:
+  - main [ref=f2e2]:
+    - link "← All plants" [ref=f2e3] [cursor=pointer]:
+      - /url: /
+    - heading "Calathea orbifolia" [level=1] [ref=f2e4]
+    - paragraph [ref=f2e5]: Bathroom, frosted north window · 23 °C, 65% RH
+    - region "Why" [ref=f2e6]:
+      - paragraph [ref=f2e7]: Water in 10–14 days
+      - heading "Why" [level=2] [ref=f2e8]
+      - list [ref=f2e9]:
+        - listitem [ref=f2e10]:
+          - generic [ref=f2e11]:
+            - generic [ref=f2e12]: Humidity
+            - generic [ref=f2e13]: VPD 0.98 kPa
+            - generic [ref=f2e14]: waters later
+          - paragraph [ref=f2e15]: The air's drying pull (vapour pressure deficit) is 0.98 kPa; humid air slows drying.
+        - listitem [ref=f2e16]:
+          - generic [ref=f2e17]:
+            - generic [ref=f2e18]: Light
+            - generic [ref=f2e19]: DLI 3.0 mol/m²/day
+            - generic [ref=f2e20]: typical
+          - paragraph [ref=f2e21]: The plant gets 3.0 mol/m²/day — medium light.
+        - listitem [ref=f2e22]:
+          - generic [ref=f2e23]:
+            - generic [ref=f2e24]: Pot & soil
+            - generic [ref=f2e25]: 14 cm pot, peat mix
+            - generic [ref=f2e26]: typical
+          - paragraph [ref=f2e27]: Peat mix holds about 35% plant-available water and this plant can use 30% of it, a budget of 204 mL; it loses about 17 mL/day.
+      - paragraph [ref=f2e28]: "How it's calculated: 204 mL ÷ 17 mL/day ≈ 11.7 days, ±15% for uncertainty in drying rate."
+  - button "Open Next.js Dev Tools" [ref=f2e34] [cursor=pointer]
+  - alert [ref=f2e38]
