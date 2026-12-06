@@ -18,3 +18,7 @@ export function scorePrediction(record: AccuracyRecord): PredictionScore {
     errorDays: Math.abs(centralDays - actualDays),
   };
 }
+
+export function scheduleErrorDays(_actualDays: number, _scheduleDays?: number): number {
+  throw new Error("not implemented");
+}
