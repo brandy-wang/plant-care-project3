@@ -22,3 +22,10 @@ export function wateringIntervals(events: readonly CareEvent[]): number[] {
   for (let i = 1; i < days.length; i++) intervals.push(days[i] - days[i - 1]);
   return intervals;
 }
+
+export function lossCorrection(centralDays: number, intervals: readonly number[]): number {
+  if (intervals.length === 0) return 1;
+  const recent = intervals.slice(-3);
+  const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+  return Math.min(2, Math.max(0.5, centralDays / mean));
+}
