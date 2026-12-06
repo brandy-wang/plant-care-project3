@@ -1,3 +1,5 @@
+import { assertInRange } from "@/lib/model/validate";
+
 export type AccuracyRecord = {
   earliestDays: number;
   latestDays: number;
@@ -19,6 +21,7 @@ export function scorePrediction(record: AccuracyRecord): PredictionScore {
   };
 }
 
-export function scheduleErrorDays(_actualDays: number, _scheduleDays?: number): number {
-  throw new Error("not implemented");
+export function scheduleErrorDays(actualDays: number, scheduleDays = 7): number {
+  assertInRange("scheduleDays", scheduleDays, 1, 60);
+  return Math.abs(scheduleDays - actualDays);
 }
