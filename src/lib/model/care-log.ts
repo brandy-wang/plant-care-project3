@@ -1,3 +1,9 @@
+// Care-log correction constants (docs/model-science.md#care-log-correction).
+/** Only the most recent intervals count, so the model follows seasonal change. */
+export const CORRECTION_WINDOW = 3;
+export const MIN_LOSS_CORRECTION = 0.5;
+export const MAX_LOSS_CORRECTION = 2;
+
 export type CareEventKind = "watered" | "still-wet";
 
 export type CareEvent = {
@@ -6,6 +12,7 @@ export type CareEvent = {
   kind: CareEventKind;
 };
 
+/** Days between consecutive "watered" events; "still-wet" checks are ignored. */
 export function wateringIntervals(events: readonly CareEvent[]): number[] {
   let prevDay = 0;
   for (const e of events) {
@@ -23,9 +30,10 @@ export function wateringIntervals(events: readonly CareEvent[]): number[] {
   return intervals;
 }
 
+/** Multiplier on predicted daily loss that makes the central prediction match recent intervals. */
 export function lossCorrection(centralDays: number, intervals: readonly number[]): number {
   if (intervals.length === 0) return 1;
-  const recent = intervals.slice(-3);
+  const recent = intervals.slice(-CORRECTION_WINDOW);
   const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
-  return Math.min(2, Math.max(0.5, centralDays / mean));
+  return Math.min(MAX_LOSS_CORRECTION, Math.max(MIN_LOSS_CORRECTION, centralDays / mean));
 }

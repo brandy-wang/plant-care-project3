@@ -54,3 +54,14 @@ Days until watering = (available water · depletion) / daily loss. An uncertaint
 gives the range: earliest = floor(budget / (loss·1.15)), latest = ceil(budget / (loss·0.85)).
 Both are clamped to 1…60 days; at the 60-day cap the app tells the user to check the soil by hand.
 (±25 % was tried first and gave 8–15 days for a typical pothos — too wide to act on.)
+
+## Care-log correction
+Owners log "watered" and "soil still wet". The gap between waterings is the plant's *observed* drying time.
+A single multiplier on daily loss pulls the prediction toward it:
+
+    correction = centralDays / mean(last 3 observed intervals),   clamped to 0.5 … 2
+
+Only the last 3 intervals count, so the model follows seasonal change; the clamp stops one odd log (a
+forgotten watering, a holiday) from swinging the prediction more than ×2 either way. A "still wet" check
+after the last watering at day e means the plant had not dried by e, so drying takes ≥ e + 1 days and the
+correction is capped at centralDays / (e + 1).
