@@ -87,6 +87,15 @@ describe("AC3 — accuracy summary vs. a fixed schedule", () => {
     expect(s.modelBetter).toBe(true);
   });
 
+  it("does not call the model better on a tie", () => {
+    // Central 7 d vs. actual 6 d, and the 7-day schedule vs. actual 6 d: both 1 day off.
+    const tie = { earliestDays: 6, latestDays: 8, centralDays: 7, actualDays: 6 };
+    const s = accuracySummary([tie]);
+    expect(s.modelMaeDays).toBe(1);
+    expect(s.scheduleMaeDays).toBe(1);
+    expect(s.modelBetter).toBe(false);
+  });
+
   it("returns nulls with no records", () => {
     expect(accuracySummary([])).toEqual({
       count: 0,
