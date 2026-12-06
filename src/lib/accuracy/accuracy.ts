@@ -37,8 +37,23 @@ export type AccuracySummary =
   | { count: number; hitRate: number; modelMaeDays: number; scheduleMaeDays: number; modelBetter: boolean };
 
 export function accuracySummary(
-  _records: readonly AccuracyRecord[],
-  _scheduleDays?: number,
+  records: readonly AccuracyRecord[],
+  scheduleDays = DEFAULT_SCHEDULE_DAYS,
 ): AccuracySummary {
-  throw new Error("not implemented");
+  if (records.length === 0) {
+    return { count: 0, hitRate: null, modelMaeDays: null, scheduleMaeDays: null, modelBetter: null };
+  }
+  let hits = 0;
+  let modelError = 0;
+  let scheduleError = 0;
+  for (const r of records) {
+    const score = scorePrediction(r);
+    if (score.withinRange) hits++;
+    modelError += score.errorDays;
+    scheduleError += scheduleErrorDays(r.actualDays, scheduleDays);
+  }
+  const n = records.length;
+  const modelMaeDays = modelError / n;
+  const scheduleMaeDays = scheduleError / n;
+  return { count: n, hitRate: hits / n, modelMaeDays, scheduleMaeDays, modelBetter: modelMaeDays < scheduleMaeDays };
 }
