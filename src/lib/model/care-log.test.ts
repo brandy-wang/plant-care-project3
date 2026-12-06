@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wateringIntervals, type CareEvent } from "./care-log";
+import { lossCorrection, wateringIntervals, type CareEvent } from "./care-log";
 
 describe("AC1 — watering intervals from care events", () => {
   it("returns days between consecutive waterings", () => {
@@ -36,5 +36,32 @@ describe("AC1 — watering intervals from care events", () => {
       { day: 2, kind: "watered" },
     ];
     expect(() => wateringIntervals(events)).toThrow(RangeError);
+  });
+});
+
+describe("AC2 — loss correction from observed intervals", () => {
+  it("is 1 with no observations", () => {
+    expect(lossCorrection(10, [])).toBe(1);
+  });
+
+  it("is 1 when the plant dries exactly as predicted", () => {
+    expect(lossCorrection(10, [8, 10, 12])).toBe(1);
+  });
+
+  it("uses only the last 3 intervals", () => {
+    expect(lossCorrection(10, [30, 8, 10, 12])).toBe(1);
+  });
+
+  it("is 2 when the plant dries in half the predicted time", () => {
+    expect(lossCorrection(12, [6, 6])).toBe(2);
+  });
+
+  it("matches the pothos example (central 10.735 d, watered every 8 d)", () => {
+    expect(lossCorrection(10.734967763804507, [8, 8, 8])).toBeCloseTo(1.34187, 5);
+  });
+
+  it("clamps to 0.5–2", () => {
+    expect(lossCorrection(12, [30])).toBe(0.5);
+    expect(lossCorrection(12, [2])).toBe(2);
   });
 });
