@@ -1,3 +1,5 @@
+import { assertWholeDays } from "./validate";
+
 // Care-log correction constants (docs/model-science.md#care-log-correction).
 /** Only the most recent intervals count, so the model follows seasonal change. */
 export const CORRECTION_WINDOW = 3;
@@ -16,9 +18,7 @@ export type CareEvent = {
 export function wateringIntervals(events: readonly CareEvent[]): number[] {
   let prevDay = 0;
   for (const e of events) {
-    if (!Number.isInteger(e.day) || e.day < 0) {
-      throw new RangeError(`day must be a whole number ≥ 0, got ${e.day}`);
-    }
+    assertWholeDays("day", e.day);
     if (e.day < prevDay) {
       throw new RangeError(`day must not go backwards, got ${e.day} after ${prevDay}`);
     }
@@ -28,6 +28,10 @@ export function wateringIntervals(events: readonly CareEvent[]): number[] {
   const intervals: number[] = [];
   for (let i = 1; i < days.length; i++) intervals.push(days[i] - days[i - 1]);
   return intervals;
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
 /**
@@ -42,13 +46,10 @@ export function lossCorrection(
   let correction = 1;
   if (intervals.length > 0) {
     const recent = intervals.slice(-CORRECTION_WINDOW);
-    const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
-    correction = centralDays / mean;
+    correction = centralDays / mean(recent);
   }
   if (stillWetAfterDays !== undefined) {
-    if (!Number.isInteger(stillWetAfterDays) || stillWetAfterDays < 0) {
-      throw new RangeError(`stillWetAfterDays must be a whole number ≥ 0, got ${stillWetAfterDays}`);
-    }
+    assertWholeDays("stillWetAfterDays", stillWetAfterDays);
     // Not dry by day e ⇒ drying takes at least e + 1 days.
     correction = Math.min(correction, centralDays / (stillWetAfterDays + 1));
   }
