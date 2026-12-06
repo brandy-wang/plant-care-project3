@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Vitest JSON reports written by local tooling (e.g. a shell hook)
 /.vitest
+
+# Page snapshots and console logs written by the Playwright MCP
+/.playwright-mcp

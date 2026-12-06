@@ -65,5 +65,39 @@ which shortens command output) rewrote the Vitest call and saved a JSON report t
 skill reported this instead of deleting the folder, which is the read-only behaviour we wanted. It's
 machine-specific, so the fix went into `.gitignore` (`/.vitest`) rather than the skill.
 
+## v2, run 2: `/story-check 2` with the Playwright MCP (2026-12-06, new session)
+
+Setup: [`mcp-setup.md`](mcp-setup.md). With `npm run dev` running, the prompt was
+`/story-check 2 — the app is running at http://localhost:3000. Use the project's playwright MCP for
+the UI check, and also check that /plants/nope shows a 404.`
+
+![Playwright opens the app](screenshots/mcp-4-browser-home.png)
+![report, part 1](screenshots/mcp-5-report-1.png)
+![report, part 2](screenshots/mcp-5-report-2.png)
+![report, part 3](screenshots/mcp-5-report-3.png)
+
+**Result:** 6 met, 2 missing, 0 needs check. It used the project's `playwright` server (6 browser
+calls) to open the home page, `/plants/pothos` and `/plants/nope`, and ran the same 11 logic tests
+(all passed).
+
+**What the MCP changed:**
+- The criterion that was **Needs check** in v2 run 1 ("An owner can see this explanation in the app")
+  is now **Met**, with what it saw on the page as evidence: "Water in 9–13 days", "DLI 5.0
+  mol/m²/day — medium light", "298 mL ÷ 28 mL/day ≈ 10.7 days".
+- `/plants/nope` returns HTTP 404 with "This page could not be found", checked in the browser.
+- From the browser console it reported a Next.js dev warning: `await params` outside `<Suspense>`
+  can stop the plant page from loading instantly. No unit test would show that.
+- The derived criteria grew from 6 to 7 ("Only an owner sees this page"), which honestly comes out
+  Missing because auth isn't wired yet.
+
+**What went wrong:**
+1. **`git status` changed again.** Playwright saves page snapshots and console logs to
+   `.playwright-mcp/` in the repo. The skill reported it and didn't delete it, as it should. Fixed by
+   adding `/.playwright-mcp` to `.gitignore`.
+2. **Long report.** Claude Code showed the table as one block per criterion, which runs well past
+   40 lines on screen. The content itself was short.
+3. **A third kind of source.** The 404 check came from the prompt, so it labelled it "user request",
+   a source the skill doesn't define. A v3 could allow extra checks from the prompt and label them.
+
 ## What v2 changes, and why
 See [`CHANGELOG.md`](../../.claude/skills/story-check/CHANGELOG.md).
