@@ -1,4 +1,8 @@
+import { MAX_PREDICTION_DAYS, MIN_PREDICTION_DAYS } from "@/lib/model";
 import { assertInRange } from "@/lib/model/validate";
+
+/** Baseline the model is compared against: the common "water once a week" rule. */
+export const DEFAULT_SCHEDULE_DAYS = 7;
 
 export type AccuracyRecord = {
   earliestDays: number;
@@ -10,6 +14,7 @@ export type AccuracyRecord = {
 
 export type PredictionScore = { withinRange: boolean; errorDays: number };
 
+/** Is the observed interval inside the predicted range, and how far was the central estimate? */
 export function scorePrediction(record: AccuracyRecord): PredictionScore {
   const { earliestDays, latestDays, centralDays, actualDays } = record;
   if (!Number.isInteger(actualDays) || actualDays < 1) {
@@ -21,7 +26,8 @@ export function scorePrediction(record: AccuracyRecord): PredictionScore {
   };
 }
 
-export function scheduleErrorDays(actualDays: number, scheduleDays = 7): number {
-  assertInRange("scheduleDays", scheduleDays, 1, 60);
+/** How far a fixed every-N-days schedule was from the observed interval. */
+export function scheduleErrorDays(actualDays: number, scheduleDays = DEFAULT_SCHEDULE_DAYS): number {
+  assertInRange("scheduleDays", scheduleDays, MIN_PREDICTION_DAYS, MAX_PREDICTION_DAYS);
   return Math.abs(scheduleDays - actualDays);
 }
