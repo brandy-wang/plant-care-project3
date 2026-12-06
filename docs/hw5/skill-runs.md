@@ -47,5 +47,23 @@ form, and window direction doesn't feed the light estimate yet.
    The PATH prefix comes from CLAUDE.md, where it describes one partner's machine.
 3. **Too long again,** and the full test output (+69 lines) was pulled into context.
 
+## v2, run 1: `/story-check 2` (2026-12-06, same session)
+
+![/story-check 2 with v2](screenshots/v2-story-2.png)
+
+**Result:** 4 met, 1 needs check, 0 partial, 1 missing, in a one-row-per-criterion table.
+
+**What v2 fixed:**
+- The derived criteria now describe what an owner gets ("Explains the light factor, with its
+  number", "An owner can see this explanation in the app"), not how the code works.
+- The plant page is **Needs check** instead of Partial, with exactly what to look at, and an offer to
+  check it with Playwright if given the URL.
+- It ran the plain `npx vitest run <files>` from the repo root, which matches `allowed-tools`.
+
+**What it caught:** `git status` wasn't clean afterwards. A shell hook on Chenxi's machine (RTK,
+which shortens command output) rewrote the Vitest call and saved a JSON report to `.vitest/`. The
+skill reported this instead of deleting the folder, which is the read-only behaviour we wanted. It's
+machine-specific, so the fix went into `.gitignore` (`/.vitest`) rather than the skill.
+
 ## What v2 changes, and why
 See [`CHANGELOG.md`](../../.claude/skills/story-check/CHANGELOG.md).
