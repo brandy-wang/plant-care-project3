@@ -6,10 +6,20 @@ plant science, and always explains **why**, with the numbers, as a range. See [d
 ```bash
 export PATH=~/.local/node/bin:$PATH   # local Node 22 (see CLAUDE.md)
 npm install
-npm test            # 42 example + property tests
+npm test            # 78 example + property tests
 npm run mutate      # Stryker mutation testing (model)
 npm run dev         # http://localhost:3000 → /plants/pothos
 ```
+
+## HW5: where to find each deliverable
+
+| Rubric item | Evidence |
+|---|---|
+| **Part 1: custom skill `/tdd-cycle`** | Skill: [.claude/skills/tdd-cycle/SKILL.md](.claude/skills/tdd-cycle/SKILL.md) (v2, with `name`/`description` metadata) · snapshots [v1](.claude/skills/tdd-cycle/history/SKILL.v1.md) → [v2](.claude/skills/tdd-cycle/history/SKILL.v2.md) · what changed and why: [CHANGELOG.md](.claude/skills/tdd-cycle/CHANGELOG.md) |
+| ↳ real task 1 (v1) | Story 3, care-log adaptation: [session log](docs/hw5/skill-run-1-story3.md) · [ACs](docs/features/care-log-adaptation.md) · commits `f9a9922`…`0d860b9` |
+| ↳ real task 2 (v2) | Story 7, prediction accuracy: [session log](docs/hw5/skill-run-2-story7.md) · [ACs + commit hashes](docs/features/prediction-accuracy.md) · commits `2bc0a1d`…`062718e` |
+| **Part 2: Playwright MCP** | Setup, demo and what it enables: [docs/hw5/mcp-playwright.md](docs/hw5/mcp-playwright.md) · config [.mcp.json](.mcp.json) · screenshots `docs/hw5/screenshots/` |
+| **Part 3: retrospective** | [docs/hw5/retrospective.md](docs/hw5/retrospective.md) |
 
 ## HW4: where to find each deliverable
 
