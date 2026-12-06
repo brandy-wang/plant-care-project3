@@ -31,3 +31,14 @@ export function scheduleErrorDays(actualDays: number, scheduleDays = DEFAULT_SCH
   assertInRange("scheduleDays", scheduleDays, MIN_PREDICTION_DAYS, MAX_PREDICTION_DAYS);
   return Math.abs(scheduleDays - actualDays);
 }
+
+export type AccuracySummary =
+  | { count: 0; hitRate: null; modelMaeDays: null; scheduleMaeDays: null; modelBetter: null }
+  | { count: number; hitRate: number; modelMaeDays: number; scheduleMaeDays: number; modelBetter: boolean };
+
+export function accuracySummary(
+  _records: readonly AccuracyRecord[],
+  _scheduleDays?: number,
+): AccuracySummary {
+  throw new Error("not implemented");
+}

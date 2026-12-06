@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { scheduleErrorDays, scorePrediction, type AccuracyRecord } from "./accuracy";
+import { accuracySummary, scheduleErrorDays, scorePrediction, type AccuracyRecord } from "./accuracy";
 
 const CENTRAL = 10.734967763804507; // pothos, unrounded (docs/hw5 python3 check)
 const pothos = (actualDays: number): AccuracyRecord => ({
@@ -66,6 +66,75 @@ describe("AC2 — fixed-schedule error", () => {
         const e = scheduleErrorDays(actual, schedule);
         expect(e).toBeGreaterThanOrEqual(0);
         expect(e === 0).toBe(actual === schedule);
+      }),
+    );
+  });
+});
+
+describe("AC3 — accuracy summary vs. a fixed schedule", () => {
+  const records: AccuracyRecord[] = [
+    pothos(11),
+    pothos(8),
+    { earliestDays: 4, latestDays: 7, centralDays: CENTRAL / 2, actualDays: 6 },
+  ];
+
+  it("summarises the pothos reference records", () => {
+    const s = accuracySummary(records);
+    expect(s.count).toBe(3);
+    expect(s.hitRate).toBeCloseTo(2 / 3, 12);
+    expect(s.modelMaeDays).toBeCloseTo(1.2108387060325823, 12);
+    expect(s.scheduleMaeDays).toBe(2);
+    expect(s.modelBetter).toBe(true);
+  });
+
+  it("returns nulls with no records", () => {
+    expect(accuracySummary([])).toEqual({
+      count: 0,
+      hitRate: null,
+      modelMaeDays: null,
+      scheduleMaeDays: null,
+      modelBetter: null,
+    });
+  });
+
+  it("passes the schedule through", () => {
+    expect(accuracySummary(records, 10).scheduleMaeDays).toBeCloseTo(7 / 3, 12); // (|10−11| + |10−8| + |10−6|) / 3
+  });
+
+  const record = fc
+    .tuple(
+      fc.integer({ min: 1, max: 60 }),
+      fc.integer({ min: 0, max: 30 }),
+      fc.double({ min: 1, max: 60, noNaN: true }),
+      fc.integer({ min: 1, max: 60 }),
+    )
+    .map(([earliestDays, width, centralDays, actualDays]) => ({
+      earliestDays,
+      latestDays: earliestDays + width,
+      centralDays,
+      actualDays,
+    }));
+
+  it("property: hit rate in [0, 1], both MAEs ≥ 0", () => {
+    fc.assert(
+      fc.property(fc.array(record, { minLength: 1, maxLength: 20 }), (rs) => {
+        const s = accuracySummary(rs);
+        expect(s.count).toBe(rs.length);
+        expect(s.hitRate).toBeGreaterThanOrEqual(0);
+        expect(s.hitRate).toBeLessThanOrEqual(1);
+        expect(s.modelMaeDays).toBeGreaterThanOrEqual(0);
+        expect(s.scheduleMaeDays).toBeGreaterThanOrEqual(0);
+      }),
+    );
+  });
+
+  it("property: a schedule that matches every interval has MAE 0 and the model only ties it when exact", () => {
+    fc.assert(
+      fc.property(fc.array(record, { minLength: 1, maxLength: 20 }), fc.integer({ min: 1, max: 60 }), (rs, sched) => {
+        const onSchedule = rs.map((r) => ({ ...r, actualDays: sched }));
+        const s = accuracySummary(onSchedule, sched);
+        expect(s.scheduleMaeDays).toBe(0);
+        expect(s.modelBetter).toBe(false);
       }),
     );
   });
