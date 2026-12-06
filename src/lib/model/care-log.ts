@@ -30,10 +30,27 @@ export function wateringIntervals(events: readonly CareEvent[]): number[] {
   return intervals;
 }
 
-/** Multiplier on predicted daily loss that makes the central prediction match recent intervals. */
-export function lossCorrection(centralDays: number, intervals: readonly number[]): number {
-  if (intervals.length === 0) return 1;
-  const recent = intervals.slice(-CORRECTION_WINDOW);
-  const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
-  return Math.min(MAX_LOSS_CORRECTION, Math.max(MIN_LOSS_CORRECTION, centralDays / mean));
+/**
+ * Multiplier on predicted daily loss that makes the central prediction match recent intervals.
+ * `stillWetAfterDays`: days since the last watering at which the soil was checked and still wet.
+ */
+export function lossCorrection(
+  centralDays: number,
+  intervals: readonly number[],
+  stillWetAfterDays?: number,
+): number {
+  let correction = 1;
+  if (intervals.length > 0) {
+    const recent = intervals.slice(-CORRECTION_WINDOW);
+    const mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+    correction = centralDays / mean;
+  }
+  if (stillWetAfterDays !== undefined) {
+    if (!Number.isInteger(stillWetAfterDays) || stillWetAfterDays < 0) {
+      throw new RangeError(`stillWetAfterDays must be a whole number ≥ 0, got ${stillWetAfterDays}`);
+    }
+    // Not dry by day e ⇒ drying takes at least e + 1 days.
+    correction = Math.min(correction, centralDays / (stillWetAfterDays + 1));
+  }
+  return Math.min(MAX_LOSS_CORRECTION, Math.max(MIN_LOSS_CORRECTION, correction));
 }
