@@ -70,6 +70,9 @@ Only a browser can prove the user sees them next to the right number.
 - Project `.mcp.json` servers need explicit approval, and mine ended up **rejected** in settings after
   onboarding. That's a good safety default for cloned repos, but it means the config alone isn't enough. A
   headless `claude -p --mcp-config` run, or re-approving in `/mcp`, is needed.
+- Once approved, the server still failed: `npx isn't installed, or isn't on your PATH`. My Node lives in
+  `~/.local/node/bin`, and Claude Code launches MCP servers with the PATH of the shell it started from. Adding
+  that folder to `~/.zshrc` and restarting Claude fixed it. Reconnecting in the old session never would have.
 - The first headless run failed with `Not logged in`, and the CLI sign-in had to be done by hand.
 - The session saved screenshots by bare filename, so they landed in the repo root instead of the MCP's
   `--output-dir`. I fixed the script to collect them.

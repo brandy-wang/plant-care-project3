@@ -9,7 +9,7 @@ the owner opening a browser by hand, because Claude Code could only run unit tes
 says, and compare it with what the model computes.
 
 ## Setup (how to reproduce)
-Prerequisites: Node 22 at `~/.local/node/bin` (see CLAUDE.md) and Google Chrome, which the server drives by
+Prerequisites: Node 22 at `~/.local/node/bin` (see CLAUDE.md), **on your shell's PATH**, and Google Chrome, which the server drives by
 default. If Chrome isn't installed, add `--browser chromium` to the server args and run
 `npx playwright install chromium` once.
 
@@ -40,7 +40,17 @@ default. If Chrome isn't installed, add `--browser chromium` to the server args 
 4. Run `claude` in the repo once: sign in with `/login` if asked, approve the `playwright` server, and check
    `/mcp` lists it as connected with its `browser_*` tools. If you decline the prompt by mistake,
    `claude mcp get playwright` shows `✘ Rejected (see disabledMcpjsonServers in settings)`, which happened here. Re-enable
-   it from `/mcp`.
+   it: rejected servers are hidden from `/mcp`, so run `claude mcp reset-project-choices`, restart `claude` and approve.
+   **Gotcha hit here:** after approving, `/mcp` showed `✘ failed · npx isn't installed, or isn't on your PATH`, and the
+   log said `Connection failed (ENOENT): Executable not found in $PATH: "npx"`. This machine has no system Node, and
+   Claude Code starts the MCP server with the PATH of the shell that launched it. Clicking **Reconnect** in the same
+   session retries with that same PATH, so it keeps failing. Fix it once, then **start a new terminal and a new Claude
+   session**:
+   ```bash
+   echo 'export PATH="$HOME/.local/node/bin:$PATH"' >> ~/.zshrc
+   ```
+   After that, `/mcp` showed `Project MCPs (…/plant-care-p3/.mcp.json) ✔ playwright 25 tools`.
+   Screenshot: [mcp-connected.png](mcp-connected.png).
 5. Start the app in another terminal: `export PATH=~/.local/node/bin:$PATH && npm run dev`.
 
 ## Demo workflow: check every plant's range and "why" against the model
@@ -111,8 +121,7 @@ page** (all four `console-*.log` files have no `[ERROR]` lines). Report:
 
 That's a complete find → fix → verify loop driven through the MCP.
 
-📸 Still to add by hand: `/mcp` in an interactive session showing `playwright` connected. It's currently
-**rejected** in your settings, so re-enable it in `/mcp` first.
+Interactive check: [mcp-connected.png](mcp-connected.png) shows `/mcp` with `✔ playwright · 25 tools`.
 
 ## What this enables
 - **End-to-end checks of the "never a number without its why" rule**: Claude can see that the page shows a
