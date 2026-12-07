@@ -1,8 +1,10 @@
-# /story-check: real runs and what they taught us
+# /story-check: real runs and what they taught me
 
-The skill lives in [`.claude/skills/story-check/`](../../.claude/skills/story-check/SKILL.md).
-v1 is kept at [`versions/v1.md`](../../.claude/skills/story-check/versions/v1.md); the changes are
-in [`CHANGELOG.md`](../../.claude/skills/story-check/CHANGELOG.md).
+*By Chenxi Liu, HW5 (individual).*
+
+The skill lives in [`.claude/skills/story-check/`](../../../.claude/skills/story-check/SKILL.md).
+v1 is kept at [`versions/v1.md`](../../../.claude/skills/story-check/versions/v1.md); the changes are
+in [`CHANGELOG.md`](../../../.claude/skills/story-check/CHANGELOG.md).
 
 ## v1, run 1: `/story-check 2` (2026-12-06, Chenxi's terminal session)
 
@@ -20,7 +22,7 @@ it" belongs to story 3).
 1. **Circular criteria.** AC1–AC4 were derived from the plan and the code ("Humidity reason quotes
    VPD and labels it sooner, later or typical"), not from what the story promises a user. Criteria
    copied from the implementation will always come out "Met", so they prove nothing.
-2. **UI could never be "Met".** v1 requires a passing test, but our CLAUDE.md says UI is checked by
+2. **UI could never be "Met".** v1 requires a passing test, but the project's CLAUDE.md says UI is checked by
    running the app, with no snapshot tests. So the plant page (AC5) came out "Partial" even though it
    works, and the report could only suggest checking it by hand.
 3. **Too long.** The 40-line limit was ignored: the report ran to about 60 lines.
@@ -44,7 +46,7 @@ form, and window direction doesn't feed the light estimate yet.
    showed up as untracked in `git status` and could have been committed.
 2. **The command didn't match the skill's `allowed-tools`.** `Bash(npx vitest run:*)` doesn't cover
    a command that starts with `export PATH=… && cd …`, so it ran only because auto mode approved it.
-   The PATH prefix comes from CLAUDE.md, where it describes one partner's machine.
+   The PATH prefix comes from CLAUDE.md, where it describes one person's machine.
 3. **Too long again,** and the full test output (+69 lines) was pulled into context.
 
 ## v2, run 1: `/story-check 2` (2026-12-06, same session)
@@ -62,7 +64,7 @@ form, and window direction doesn't feed the light estimate yet.
 
 **What it caught:** `git status` wasn't clean afterwards. A shell hook on Chenxi's machine (RTK,
 which shortens command output) rewrote the Vitest call and saved a JSON report to `.vitest/`. The
-skill reported this instead of deleting the folder, which is the read-only behaviour we wanted. It's
+skill reported this instead of deleting the folder, which is the read-only behaviour I wanted. It's
 machine-specific, so the fix went into `.gitignore` (`/.vitest`) rather than the skill.
 
 ## v2, run 2: `/story-check 2` with the Playwright MCP (2026-12-06, new session)
@@ -100,4 +102,4 @@ calls) to open the home page, `/plants/pothos` and `/plants/nope`, and ran the s
    a source the skill doesn't define. A v3 could allow extra checks from the prompt and label them.
 
 ## What v2 changes, and why
-See [`CHANGELOG.md`](../../.claude/skills/story-check/CHANGELOG.md).
+See [`CHANGELOG.md`](../../../.claude/skills/story-check/CHANGELOG.md).

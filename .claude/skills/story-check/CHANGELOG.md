@@ -1,7 +1,7 @@
 # /story-check changelog
 
 ## v2 (2026-12-06)
-Based on the two real v1 runs in [`docs/hw5/skill-runs.md`](../../../docs/hw5/skill-runs.md).
+Based on the two real v1 runs in [`docs/hw5/chenxi/skill-runs.md`](../../../docs/hw5/chenxi/skill-runs.md).
 
 | Problem seen in v1 | Change in v2 |
 |---|---|

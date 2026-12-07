@@ -1,19 +1,21 @@
 # Playwright MCP: setup and what it enables
 
-We connected the [Playwright MCP server](https://github.com/microsoft/playwright-mcp) so Claude Code
-can open our app in a real browser, click through it, and read what's on the page. The config is
-shared with the team in [`.mcp.json`](../../.mcp.json).
+*By Chenxi Liu, HW5 (individual).*
+
+I connected the [Playwright MCP server](https://github.com/microsoft/playwright-mcp) so Claude Code
+can open the app in a real browser, click through it, and read what's on the page. The config is
+shared through the repo in [`.mcp.json`](../../../.mcp.json).
 
 ## How to reproduce
 
-1. **Add the server (already done; it's in the repo).** From the repository root we ran:
+1. **Add the server (already done; it's in the repo).** From the repository root I ran:
 
    ```bash
    claude mcp add --scope project playwright -- npx @playwright/mcp@0.0.86
    ```
 
    `--scope project` writes the server to `.mcp.json` instead of your personal config, so everyone
-   who clones the repo gets it. The version is pinned so we all run the same server.
+   who clones the repo gets it. The version is pinned so everyone runs the same server.
 
    ![claude mcp add](screenshots/mcp-1-add.png)
 
@@ -43,7 +45,7 @@ shared with the team in [`.mcp.json`](../../.mcp.json).
    `/story-check 2 — the app is running at http://localhost:3000`. Playwright opens its own Chrome
    window. Don't click in that window while Claude is using it.
 
-## Snags we hit
+## Snags I hit
 
 - **Two Playwright servers.** If you also have the Playwright *plugin* installed, Claude Code shows
   two servers (`playwright` and `plugin:playwright:playwright`) with the same tools, and Claude may
@@ -56,14 +58,14 @@ shared with the team in [`.mcp.json`](../../.mcp.json).
 
 ## What it enables
 
-Before this, Claude could only read the code and run unit tests. Our CLAUDE.md says pages are checked
+Before this, Claude could only read the code and run unit tests. The project's CLAUDE.md says pages are checked
 by running the app, not by snapshot tests, so any user-facing criterion could only be marked
 "needs a manual check". With the MCP, Claude checks the page itself:
 
 - `/story-check` can mark UI criteria **Met** from what it saw on the page ("Water in 9–13 days" on
   `/plants/pothos`), instead of **Needs check**.
 - It catches things unit tests can't, like a missing plant returning a real 404 page.
-- It reads the browser console too. In our demo it reported a Next.js dev warning about
+- It reads the browser console too. In my demo it reported a Next.js dev warning about
   `await params` outside `<Suspense>`, which no test showed.
 
 The full demo run is in [`skill-runs.md`](skill-runs.md#v2-run-2-story-check-2-with-the-playwright-mcp-2026-12-06-new-session).
