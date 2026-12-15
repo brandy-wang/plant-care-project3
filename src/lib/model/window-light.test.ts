@@ -35,6 +35,7 @@ describe("AC3 — dayOfYear from an ISO date", () => {
     expect(() => dayOfYear("2026-02-30")).toThrow(/isoDate/);
     expect(() => dayOfYear("21/12/2026")).toThrow(/isoDate/);
     expect(() => dayOfYear("2026-12-21T00:00:00Z")).toThrow(/isoDate/);
+    expect(() => dayOfYear("x2026-12-21")).toThrow(/isoDate/);
   });
 });
 
