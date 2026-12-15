@@ -6,6 +6,9 @@ export const PLANT_SOILS = ["peat", "standard", "chunky", "cactus"] as const;
 export const DB_WINDOW_DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 export const DB_WINDOW_DISTANCES = ["sill", "near", "mid", "far"] as const;
 export const DB_CARE_EVENT_KINDS = ["water", "soil_wet", "fertilize", "repot"] as const;
+/** Pot diameter bounds in cm, enforced by the plants CHECK constraint below. */
+export const MIN_POT_DIAMETER_CM = 5;
+export const MAX_POT_DIAMETER_CM = 60;
 export const ACTOR_ROLES = ["owner", "sitter"] as const;
 
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));

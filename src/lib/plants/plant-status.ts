@@ -22,8 +22,8 @@ export type StoredCareEvent = {
 };
 
 /**
- * Turn the care log into calibration observations. Each watering and each "soil still wet" check is compared
- * with the range that was predicted at the previous watering; events with no earlier watering, or whose
+ * Turn the care log into calibration observations, oldest first. Each watering and each "soil still wet" check
+ * is compared with the model's range stored at the previous watering; events with no earlier watering, or whose
  * previous watering has no stored prediction, say nothing about the model and are skipped.
  */
 export function observationsFrom(events: StoredCareEvent[]): Observation[] {
@@ -65,8 +65,12 @@ export function plantStatus(
   const { profile, light, prediction: modelPrediction } = predictForPlant(plant, today);
   const calibration = calibrationFactor(observationsFrom(events));
   const prediction = adjustPrediction(modelPrediction, calibration);
-  // Without a care log we don't know what happened before the plant was added, so schedules start then.
-  const trackedFrom = plant.addedOn && plant.addedOn > plant.arrivedOn ? plant.addedOn : plant.arrivedOn;
+  // Without a care log we don't know what happened before the plant was added, so schedules start then;
+  // care the owner back-dated to before that day is known, so the schedule starts at the earliest of it.
+  const firstLogged = events.reduce<string | undefined>((min, e) => (!min || e.on < min ? e.on : min), undefined);
+  let trackedFrom = plant.addedOn && plant.addedOn > plant.arrivedOn ? plant.addedOn : plant.arrivedOn;
+  if (firstLogged && firstLogged < trackedFrom)
+    trackedFrom = firstLogged < plant.arrivedOn ? plant.arrivedOn : firstLogged;
   const scheduleStart = trackedFrom <= today ? trackedFrom : today;
   const schedule = computeSchedule({
     today,
