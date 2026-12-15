@@ -120,7 +120,7 @@ describe("explainOrFallback — never throws, always answers", () => {
   });
 
   it(`times out after ${ASK_TIMEOUT_MS} ms, aborts the request, and falls back`, async () => {
-    expect(ASK_TIMEOUT_MS).toBe(8000);
+    expect(ASK_TIMEOUT_MS).toBe(20_000);
     vi.useFakeTimers();
     let seen: AbortSignal | undefined;
     // A client that ignores the signal and never settles: Promise.race must still end it.
