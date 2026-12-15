@@ -31,7 +31,7 @@ flowchart LR
   plants --> catalog[src/lib/catalog<br/>30 species, 6 categories]
   app --> acc[src/lib/accuracy]
   app --> api["/api/plants/ask"] --> ai[src/lib/ai<br/>context, tools, fallback]
-  ai -- plant numbers only --> gemini[(Google Gemini)]
+  ai -- question + plant numbers --> gemini[(Google Gemini)]
   ai -. tool calls .-> model
   app --> db[src/lib/db<br/>Drizzle]
   db --> neon[(Neon Postgres<br/>production)]
@@ -45,7 +45,8 @@ flowchart LR
 - **Every data access is owner-scoped**: the user id comes from the Clerk session on the server, never from the
   client. Form input is validated with zod in server actions (OWASP A01/A03).
 - **Gemini is optional.** It explains with tool calls that run our own model, so its numbers are Plantcast's. With
-  no key, a timeout or an error, the app shows the built-in explanation. Only plant numbers are sent.
+  no key, a timeout or an error, the app shows the built-in explanation. Gemini gets the question and the plant's
+  numbers, never the user's name, email or the plant's nickname.
 
 ## Run it locally
 
@@ -71,7 +72,7 @@ npm run dev                  # http://localhost:3000
 npm test               # Vitest: unit, property and PGlite integration tests
 npm run coverage       # fails under 70% for src/lib
 npm run mutate         # Stryker mutation testing
-npm run e2e            # Playwright against a production build (own PGlite folder, no Gemini calls)
+npm run e2e            # Playwright against a production build (in-memory PGlite, no Gemini calls)
 npm run typecheck && npm run lint && npm run format:check
 npm run secrets        # secretlint (also runs on every commit via husky)
 ```
@@ -86,7 +87,7 @@ build, E2E and Gitleaks on every PR. CodeQL and a Claude C.L.E.A.R. review run a
 | Project memory | [CLAUDE.md](CLAUDE.md) | Stack, architecture decisions, conventions, OWASP checklist, Definition of Done |
 | Hooks | [.claude/hooks/](.claude/hooks/) | `format-edited-file.sh` (PostToolUse: Prettier on each edit); `test-gate.sh` (Stop: blocks finishing while tests fail) |
 | Sub-agents | [.claude/agents/](.claude/agents/) | `test-writer` (red tests first), `security-reviewer` (OWASP pass), `clear-reviewer` (C.L.E.A.R. PR review) |
-| Skills | [.claude/skills/](.claude/skills/) | `story-check`: checks a change against its PRD user story |
+| Skills | [.claude/skills/](.claude/skills/) | `story-check`: checks a change against its PRD user story; `/mockup` (PR #20): HTML mockup + screenshot |
 | MCP | [.mcp.json](.mcp.json) | Playwright MCP for checking pages in a browser |
 | Permissions | [.claude/settings.json](.claude/settings.json) | Allowed commands; secrets files denied |
 
