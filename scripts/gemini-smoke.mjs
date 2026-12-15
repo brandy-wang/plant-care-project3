@@ -7,6 +7,7 @@
  *   set -a && . ./.env.local && set +a && node scripts/gemini-smoke.mjs [--ping] [--max-calls=N]
  *     --ping         only fetch the model's metadata (no generation, no plant data): checks key and access
  *     --max-calls=N  stop after N generateContent requests (default 5; one question uses 1–4)
+ *     --model=NAME   try another model id (default: the app's model)
  *
  * Self-contained on purpose (plain Node, no TS build): it inlines the sample pothos context that
  * toPlantContext() produces, a port of the watering model for the two tools, and the same request config
@@ -15,7 +16,8 @@
  */
 import { FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel } from "@google/genai";
 
-const MODEL = "gemini-4-hydrogen";
+const modelArg = process.argv.find((a) => a.startsWith("--model="));
+const MODEL = modelArg ? modelArg.slice("--model=".length) : "gemini-4-hydrogen";
 const MAX_TOOL_ROUNDS = 3;
 // Default budget per run; lower it with --max-calls=N when an approved total is nearly spent.
 const maxCallsArg = process.argv.find((a) => a.startsWith("--max-calls="));
