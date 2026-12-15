@@ -197,3 +197,54 @@ describe("AC3/AC4 — estimateDli from a window, shown as a ½×–2× range", (
     );
   });
 });
+
+describe("AC3 — southern hemisphere: the sunny side is north", () => {
+  const melbourneSummer = { latitudeDeg: -37.4, isoDate: "2026-12-21" } as const;
+
+  it("a north sill at 37.4° S in December gets the south-sill foot-candles", () => {
+    // 1500 fc × 10.764 / 54 × 14.580 h × 3600 / 1e6
+    const e = estimateDli({ ...melbourneSummer, direction: "N", distance: "sill" });
+    expect(e.hours).toBeCloseTo(14.58, 2);
+    expect(e.dli).toBeCloseTo(15.694, 3);
+  });
+
+  it.each([
+    ["N", "S"],
+    ["S", "N"],
+    ["NE", "SE"],
+    ["SE", "NE"],
+    ["NW", "SW"],
+    ["SW", "NW"],
+    ["E", "E"],
+    ["W", "W"],
+  ] as const)("%s window in the south uses the northern %s row", (direction, northernEquivalent) => {
+    for (const distance of WINDOW_DISTANCES) {
+      const { dli, hours } = estimateDli({ ...melbourneSummer, direction, distance });
+      const expected = (FOOT_CANDLES[northernEquivalent][distance] * LUX_PER_FOOT_CANDLE * hours * 3600) / 54 / 1e6;
+      expect(dli).toBeCloseTo(expected, 10);
+    }
+  });
+
+  it("does not swap at the equator", () => {
+    const eq = { latitudeDeg: 0, isoDate: "2026-06-21" } as const;
+    expect(estimateDli({ ...eq, direction: "S", distance: "sill" }).dli).toBeGreaterThan(
+      estimateDli({ ...eq, direction: "N", distance: "sill" }).dli,
+    );
+  });
+
+  it("property: a north window is never darker than a south one (southern hemisphere)", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...WINDOW_DISTANCES),
+        fc.double({ min: -66, max: -0.001, noNaN: true }),
+        fc.integer({ min: 1, max: 28 }),
+        (dist, lat, day) => {
+          const isoDate = `2026-07-${String(day).padStart(2, "0")}`;
+          const n = estimateDli({ direction: "N", distance: dist, latitudeDeg: lat, isoDate });
+          const s = estimateDli({ direction: "S", distance: dist, latitudeDeg: lat, isoDate });
+          expect(n.dli).toBeGreaterThanOrEqual(s.dli);
+        },
+      ),
+    );
+  });
+});
