@@ -14,5 +14,5 @@ export async function addPlant(_prev: AddPlantState, formData: FormData): Promis
   const result = parsePlantForm(Object.fromEntries(formData), todayIn());
   if (!result.ok) return { errors: result.errors };
   const plant = await createPlant(await getDb(), ownerId, result.plant);
-  redirect(`/home?added=${plant.id}`);
+  redirect(`/plants/${plant.id}`);
 }
