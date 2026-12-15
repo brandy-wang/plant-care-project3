@@ -39,7 +39,28 @@ describe("AC4 — calibration factor from watering logs", () => {
 
   it("soil still wet once watering was due counts as (days + 1) / central", () => {
     expect(calibrationFactor([soilWet(12, typical)])).toBeCloseTo(1.181818, 6);
-    expect(calibrationFactor([soilWet(9, typical)])).toBeCloseTo(10 / 11, 6);
+  });
+
+  it("soil still wet never pulls the prediction sooner (AC4: it pushes watering later)", () => {
+    expect(calibrationFactor([soilWet(9, typical)])).toBe(1); // needed ≥ 10 of 11 days: no reason to go sooner
+    expect(calibrationFactor([water(15), soilWet(9, typical)])).toBeCloseTo(1.5, 6);
+  });
+
+  it("ignores a 0-day watering (a double tap logs two waterings on one day)", () => {
+    expect(calibrationFactor([water(0)])).toBe(1);
+    expect(calibrationFactor([water(6, typical), water(0, typical)])).toBeCloseTo(0.545455, 6);
+  });
+
+  it("property: with fewer than 5 observations, appending a soil-still-wet check never lowers the factor", () => {
+    fc.assert(
+      fc.property(
+        fc.array(observation, { maxLength: 4 }),
+        fc.integer({ min: 0, max: 120 }),
+        range,
+        (obs, days, predicted) =>
+          calibrationFactor([...obs, soilWet(days, predicted)]) >= calibrationFactor(obs) - 1e-12,
+      ),
+    );
   });
 
   it("ignores soil still wet before the window opened (the model never said to water)", () => {
