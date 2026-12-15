@@ -1,3 +1,4 @@
+import { dliFromLux } from "./light";
 import { assertInRange } from "./validate";
 
 // FAO-56 (Allen et al. 1998) ch. 3, as cited in docs/research/window-dli.md#recommendation.
@@ -9,6 +10,68 @@ const MS_PER_DAY = 86_400_000;
 
 // Beyond the polar circles day length hits 0 or 24 h for weeks; the indoor model is not meant for that.
 export const MAX_ABS_LATITUDE_DEG = 66;
+
+export const WINDOW_DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+export type WindowDirection = (typeof WINDOW_DIRECTIONS)[number];
+
+export const WINDOW_DISTANCES = ["sill", "near", "mid", "far"] as const;
+export type WindowDistance = (typeof WINDOW_DISTANCES)[number];
+
+export const WINDOW_DISTANCE_LABELS: Readonly<Record<WindowDistance, string>> = {
+  sill: "On the sill",
+  near: "About 1 m",
+  mid: "2–3 m",
+  far: "Further away",
+};
+
+/** Bay Area (≈ Palo Alto) latitude, used until the owner sets a location. */
+export const DEFAULT_LATITUDE_DEG = 37.4;
+
+// 1 foot-candle = 1 lm/ft² = 10.764 lux (unit definition; docs/research/window-dli.md#recommendation).
+export const LUX_PER_FOOT_CANDLE = 10.764;
+
+type FootCandleRow = Readonly<Record<WindowDistance, number>>;
+
+// Typical daytime foot-candles, northern hemisphere: University of Illinois Extension tiers, halving per band,
+// diagonals the geometric mean of their neighbours, rounded as printed in docs/research/window-dli.md.
+const SOUTH_FC: FootCandleRow = { sill: 1500, near: 300, mid: 150, far: 75 };
+const SOUTH_DIAGONAL_FC: FootCandleRow = { sill: 670, near: 210, mid: 105, far: 55 };
+const EAST_WEST_FC: FootCandleRow = { sill: 300, near: 150, mid: 75, far: 40 };
+const NORTH_DIAGONAL_FC: FootCandleRow = { sill: 210, near: 105, mid: 55, far: 25 };
+const NORTH_FC: FootCandleRow = { sill: 150, near: 75, mid: 40, far: 20 };
+
+export const FOOT_CANDLES: Readonly<Record<WindowDirection, FootCandleRow>> = {
+  N: NORTH_FC,
+  NE: NORTH_DIAGONAL_FC,
+  E: EAST_WEST_FC,
+  SE: SOUTH_DIAGONAL_FC,
+  S: SOUTH_FC,
+  SW: SOUTH_DIAGONAL_FC,
+  W: EAST_WEST_FC,
+  NW: NORTH_DIAGONAL_FC,
+};
+
+// The estimate is shown as ÷2 to ×2 (docs/research/window-dli.md#presenting-uncertainty-to-users).
+const DLI_UNCERTAINTY_FACTOR = 2;
+
+export type WindowLightInput = {
+  direction: WindowDirection;
+  distance: WindowDistance;
+  /** Degrees, south negative. */
+  latitudeDeg: number;
+  /** Calendar date `YYYY-MM-DD`; sets the day length. */
+  isoDate: string;
+};
+
+export type DliEstimate = {
+  /** Point estimate, mol·m⁻²·d⁻¹, for the watering model. */
+  dli: number;
+  low: number;
+  high: number;
+  source: "window" | "lux";
+  /** Day length used, h. */
+  hours: number;
+};
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -33,4 +96,18 @@ export function dayLengthHours(latitudeDeg: number, dayOfYear: number): number {
     SOLAR_DECLINATION_AMPLITUDE_RAD * Math.sin((2 * Math.PI * dayOfYear) / DAYS_PER_YEAR - SOLAR_DECLINATION_PHASE_RAD);
   const cosSunsetHourAngle = Math.min(1, Math.max(-1, -Math.tan(latitudeRad) * Math.tan(declinationRad)));
   return (HOURS_PER_DAY / Math.PI) * Math.acos(cosSunsetHourAngle);
+}
+
+/** Estimated daily light integral at a plant near a window, with a ½×–2× range for display. */
+export function estimateDli(input: WindowLightInput): DliEstimate {
+  if (!WINDOW_DIRECTIONS.includes(input.direction)) {
+    throw new RangeError(`direction must be one of ${WINDOW_DIRECTIONS.join(", ")}, got ${input.direction}`);
+  }
+  if (!WINDOW_DISTANCES.includes(input.distance)) {
+    throw new RangeError(`distance must be one of ${WINDOW_DISTANCES.join(", ")}, got ${input.distance}`);
+  }
+  const hours = dayLengthHours(input.latitudeDeg, dayOfYear(input.isoDate));
+  const lux = FOOT_CANDLES[input.direction][input.distance] * LUX_PER_FOOT_CANDLE;
+  const dli = dliFromLux(lux, hours);
+  return { dli, low: dli / DLI_UNCERTAINTY_FACTOR, high: dli * DLI_UNCERTAINTY_FACTOR, source: "window", hours };
 }
