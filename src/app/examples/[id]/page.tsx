@@ -10,7 +10,7 @@ export function generateStaticParams() {
   return SAMPLE_PLANTS.map((p) => ({ id: p.id }));
 }
 
-export default async function PlantPage({ params }: PageProps<"/plants/[id]">) {
+export default async function PlantPage({ params }: PageProps<"/examples/[id]">) {
   const { id } = await params;
   const sample = getSamplePlant(id);
   if (!sample) notFound();
@@ -20,7 +20,7 @@ export default async function PlantPage({ params }: PageProps<"/plants/[id]">) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-12">
       <Link href="/" className="text-sm text-zinc-500 hover:underline">
-        ← All plants
+        ← Back
       </Link>
       <h1 className="mt-4 text-2xl font-semibold">{sample.name}</h1>
       <p className="mb-6 text-zinc-500">
