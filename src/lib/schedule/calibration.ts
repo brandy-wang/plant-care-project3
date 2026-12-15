@@ -18,21 +18,36 @@ export type Observation = {
   predicted: DayRange;
 };
 
-/** Per-plant multiplier for the predicted range, learned from the owner's logs; 1 = no adjustment. */
+/**
+ * Per-plant multiplier for the predicted range, learned from the owner's logs; 1 = no adjustment.
+ * `observations` must be in date order (oldest first): a soil-wet check is judged against the factor in
+ * effect when it was logged.
+ */
 export function calibrationFactor(observations: Observation[]): number {
   observations.forEach(assertObservation);
-  const ratios = observations.flatMap(observedRatio).slice(-CALIBRATION_WINDOW);
-  if (ratios.length === 0) return 1;
-  const meanLog = ratios.reduce((sum, r) => sum + Math.log(r), 0) / ratios.length;
-  return Math.min(MAX_CALIBRATION_FACTOR, Math.max(MIN_CALIBRATION_FACTOR, Math.exp(meanLog)));
+  const ratios: number[] = [];
+  let factor = 1;
+  for (const observation of observations) {
+    const ratio = observedRatio(observation, factor);
+    if (ratio === undefined) continue;
+    ratios.push(ratio);
+    const recent = ratios.slice(-CALIBRATION_WINDOW);
+    const meanLog = recent.reduce((sum, r) => sum + Math.log(r), 0) / recent.length;
+    factor = Math.min(MAX_CALIBRATION_FACTOR, Math.max(MIN_CALIBRATION_FACTOR, Math.exp(meanLog)));
+  }
+  return factor;
 }
 
-/** Actual ÷ predicted drying time for one observation, or nothing when it says nothing about the model. */
-function observedRatio({ kind, daysSinceLastWatering: days, predicted }: Observation): number[] {
+/** Actual ÷ predicted drying time for one observation, or undefined when it says nothing about the model. */
+function observedRatio(
+  { kind, daysSinceLastWatering: days, predicted }: Observation,
+  factorSoFar: number,
+): number | undefined {
   const central = (predicted.earliestDays + predicted.latestDays) / 2;
-  if (kind === "water") return [days / central];
-  // Soil still wet once the window had opened: it needed at least one more day than that.
-  return days >= predicted.earliestDays ? [(days + 1) / central] : [];
+  if (kind === "water") return days > 0 ? days / central : undefined; // 0 days: a double tap, not a drying time
+  // Soil still wet once the window had opened: it needed at least one more day than that. It is a lower
+  // bound, so it can only push the prediction later, never pull it sooner (AC4).
+  return days >= predicted.earliestDays ? Math.max((days + 1) / central, factorSoFar) : undefined;
 }
 
 /** Scale a predicted range by the calibration factor, keeping whole days and 1 ≤ earliest ≤ latest. */
