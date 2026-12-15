@@ -34,7 +34,9 @@ describe("parsePlantForm", () => {
   });
 
   it("uses the species' common name when the nickname is blank, and trims it", () => {
-    expect(parsePlantForm({ ...valid, nickname: "   " }, TODAY)).toMatchObject({ plant: { nickname: "Golden pothos" } });
+    expect(parsePlantForm({ ...valid, nickname: "   " }, TODAY)).toMatchObject({
+      plant: { nickname: "Golden pothos" },
+    });
     expect(parsePlantForm({ ...valid, nickname: "  Sid " }, TODAY)).toMatchObject({ plant: { nickname: "Sid" } });
   });
 
