@@ -142,6 +142,6 @@ export function resolveCareProfile(input: { speciesId: string | null; categoryId
     soil: species?.override?.soil ?? category.defaultSoil,
     repotEveryMonths: category.repotEveryMonths,
     fertilizeEveryWeeks: category.fertilizeEveryWeeks,
-    light: category.light,
+    light: { minDli: category.light.minDli, targetDli: [...category.light.targetDli] },
   };
 }
