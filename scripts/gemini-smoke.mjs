@@ -4,7 +4,9 @@
  * gemini-4-hydrogen, function calling and JSON output, the way src/lib/ai/gemini-client.ts calls it?
  *
  * Usage (the key comes from the environment only, e.g. from your untracked .env.local):
- *   set -a && . ./.env.local && set +a && node scripts/gemini-smoke.mjs
+ *   set -a && . ./.env.local && set +a && node scripts/gemini-smoke.mjs [--ping] [--max-calls=N]
+ *     --ping         only fetch the model's metadata (no generation, no plant data): checks key and access
+ *     --max-calls=N  stop after N generateContent requests (default 5; one question uses 1–4)
  *
  * Self-contained on purpose (plain Node, no TS build): it inlines the sample pothos context that
  * toPlantContext() produces, a port of the watering model for the two tools, and the same request config
@@ -15,7 +17,11 @@ import { FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel } from "@google/g
 
 const MODEL = "gemini-4-hydrogen";
 const MAX_TOOL_ROUNDS = 3;
-const MAX_CALLS = 5;
+// Default budget per run; lower it with --max-calls=N when an approved total is nearly spent.
+const maxCallsArg = process.argv.find((a) => a.startsWith("--max-calls="));
+const MAX_CALLS = maxCallsArg ? Math.max(1, Number(maxCallsArg.split("=")[1]) || 1) : 5;
+// Generous per-call limit so the script measures latency; the app itself gives the whole loop 8 s.
+const CALL_TIMEOUT_MS = 60_000;
 const QUESTION = "What if the humidity dropped to 30%? Would I need to water sooner?";
 
 // toPlantContext() for the sample pothos (src/lib/plants/sample-plants.ts), no care log.
@@ -175,6 +181,20 @@ async function main() {
   }
   const redact = (text) => String(text).split(apiKey).join("[redacted]");
   const ai = new GoogleGenAI({ apiKey, httpOptions: { retryOptions: { attempts: 1 } } });
+
+  if (process.argv.includes("--ping")) {
+    // Generates nothing and sends no plant data: checks key, endpoint and model access only.
+    const t = Date.now();
+    try {
+      const model = await ai.models.get({ model: MODEL, config: { abortSignal: AbortSignal.timeout(15_000) } });
+      console.log(`ping ok: ${model.name} (${Date.now() - t} ms)`);
+      return;
+    } catch (err) {
+      console.error(`ping FAILED after ${Date.now() - t} ms`);
+      console.error(`${err?.name ?? "Error"}${err?.status ? ` (HTTP ${err.status})` : ""}: ${redact(err?.message)}`);
+      process.exit(1);
+    }
+  }
   const contents = [
     { role: "user", parts: [{ text: `Plant data (JSON):\n${JSON.stringify(CONTEXT)}\n\nQuestion: ${QUESTION}\n` }] },
   ];
@@ -186,6 +206,7 @@ async function main() {
       if (calls >= MAX_CALLS) throw new Error(`Stopped: reached the ${MAX_CALLS}-call budget`);
       const allowToolCalls = round < MAX_TOOL_ROUNDS;
       calls++;
+      const callStarted = Date.now();
       const response = await ai.models.generateContent({
         model: MODEL,
         contents,
@@ -201,10 +222,12 @@ async function main() {
           responseMimeType: "application/json",
           responseJsonSchema: ANSWER_SCHEMA,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          abortSignal: AbortSignal.timeout(20_000),
+          abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
         },
       });
       const functionCalls = response.functionCalls ?? [];
+      const names = functionCalls.map((c) => c.name).join(", ") || "none";
+      console.log(`call ${calls}: ${Date.now() - callStarted} ms, tool calls: ${names}`);
       if (functionCalls.length === 0) {
         const parsed = JSON.parse(response.text ?? "");
         if (typeof parsed.answer !== "string" || parsed.answer.length > 900 || !Array.isArray(parsed.numbersUsed)) {
