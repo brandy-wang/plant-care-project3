@@ -80,4 +80,13 @@ describe("parsePlantForm", () => {
       errors: { nickname: expect.any(String) },
     });
   });
+
+  it("rejects a calendar date that doesn't exist as a field error, not a database error", () => {
+    for (const arrivedOn of ["2026-02-30", "2026-13-01", "2026-04-31"]) {
+      expect(parsePlantForm({ ...valid, arrivedOn }, TODAY)).toMatchObject({
+        ok: false,
+        errors: { arrivedOn: expect.any(String) },
+      });
+    }
+  });
 });
