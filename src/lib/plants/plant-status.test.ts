@@ -37,9 +37,9 @@ describe("observationsFrom", () => {
   });
 
   it("skips events with no earlier watering or no stored prediction, and accepts unsorted input", () => {
-    expect(observationsFrom([ev("water", "2026-12-10"), ev("soil_wet", "2026-12-01"), ev("water", "2026-12-20")])).toEqual(
-      [],
-    );
+    expect(
+      observationsFrom([ev("water", "2026-12-10"), ev("soil_wet", "2026-12-01"), ev("water", "2026-12-20")]),
+    ).toEqual([]);
   });
 });
 
