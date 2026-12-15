@@ -13,6 +13,15 @@ const fakeClient: AiClient = {
 const createGeminiClient = vi.fn(() => fakeClient);
 vi.mock("@/lib/ai/gemini-client", () => ({ createGeminiClient }));
 
+const backupText = JSON.stringify({ answer: "In 6–10 days.", numbersUsed: [{ label: "Range", value: "6–10 days" }] });
+const backupClient: AiClient = {
+  async generate() {
+    return { content: { role: "model", parts: [{ text: backupText }] }, functionCalls: [], text: backupText };
+  },
+};
+const createOpenRouterClient = vi.fn((_key: string, _model?: string) => backupClient);
+vi.mock("@/lib/ai/openrouter-client", () => ({ createOpenRouterClient }));
+
 // The signed-in user comes from the Clerk session; here a variable stands in for it.
 let signedInAs: string | null = "owner";
 vi.mock("@/lib/auth/session", () => ({ currentUserId: async () => signedInAs }));
@@ -43,6 +52,11 @@ beforeAll(async () => {
 }, 30_000);
 
 let userCounter = 0;
+/** A fresh user with one plant, so a test doesn't use up "owner"'s 5-a-minute limit. */
+async function freshPlant() {
+  signedInAs = `user-${++userCounter}`;
+  return createPlant(db, signedInAs, { ...base, nickname: "Fresh" });
+}
 const post = (body: unknown) =>
   POST(
     new Request("http://localhost/api/plants/ask", {
@@ -55,6 +69,11 @@ const post = (body: unknown) =>
 beforeEach(() => {
   seen.length = 0;
   createGeminiClient.mockClear();
+  createOpenRouterClient.mockClear();
+  // Never call a real provider from tests, even when the shell exports a key.
+  vi.stubEnv("GEMINI_API_KEY", "");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  vi.stubEnv("OPENROUTER_MODEL", "");
   signedInAs = "owner";
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -81,6 +100,34 @@ describe("POST /api/plants/ask", () => {
     expect(prompt).toContain("Question: Why so soon?");
     expect(prompt).not.toContain("Orbi"); // the nickname is the user's words, never sent
     expect(prompt).not.toContain("owner");
+  });
+
+  it("asks the OpenRouter backup when only OPENROUTER_API_KEY is set", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "or-test-key-not-real");
+    const res = await post({ question: "Why so soon?", plantId: (await freshPlant()).id });
+    expect(await res.json()).toMatchObject({ source: "openrouter", answer: "In 6–10 days." });
+    expect(createOpenRouterClient).toHaveBeenCalledWith("or-test-key-not-real", undefined);
+    expect(createGeminiClient).not.toHaveBeenCalled();
+  });
+
+  it("uses OPENROUTER_MODEL when set", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "or-test-key-not-real");
+    vi.stubEnv("OPENROUTER_MODEL", "z-ai/glm-5.3:free");
+    await post({ question: "Why so soon?", plantId: (await freshPlant()).id });
+    expect(createOpenRouterClient).toHaveBeenCalledWith("or-test-key-not-real", "z-ai/glm-5.3:free");
+  });
+
+  it("tries Gemini first and answers with the backup when Gemini fails", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key-not-real");
+    vi.stubEnv("OPENROUTER_API_KEY", "or-test-key-not-real");
+    createGeminiClient.mockReturnValueOnce({
+      generate: async () => {
+        throw Object.assign(new Error("high demand"), { status: 503 });
+      },
+    });
+    const res = await post({ question: "Why so soon?", plantId: (await freshPlant()).id });
+    expect(await res.json()).toMatchObject({ source: "openrouter", answer: "In 6–10 days." });
+    expect(createGeminiClient).toHaveBeenCalledTimes(1);
   });
 
   it("returns 401 when signed out", async () => {
