@@ -24,23 +24,28 @@ export function computeSchedule(input: ScheduleInput): CareSchedule {
   const { today, arrivedOn, prediction, fertilizeEveryWeeks, repotEveryMonths } = input;
   // Future-dated or pre-arrival logs are data-entry slips; skip them rather than fail the whole page.
   const events = input.events.filter((e) => e.on >= arrivedOn && e.on <= today);
-  const lastWater = lastOf(events, "water");
-  const from = lastWater ?? arrivedOn;
   const lastFertilize = lastOf(events, "fertilize");
   const lastRepot = lastOf(events, "repot");
+  return {
+    water: waterWindow(events, arrivedOn, prediction),
+    fertilize: { lastOn: lastFertilize, dueOn: addDays(lastFertilize ?? arrivedOn, fertilizeEveryWeeks * 7) },
+    repot: { lastOn: lastRepot, dueOn: addMonths(lastRepot ?? arrivedOn, repotEveryMonths) },
+  };
+}
+
+/** Last watering (or arrival) + predicted range, pushed later by a soil-wet check made once the window opened. */
+function waterWindow(events: CareEvent[], arrivedOn: IsoDate, prediction: DayRange): CareSchedule["water"] {
+  const lastOn = lastOf(events, "water");
+  const from = lastOn ?? arrivedOn;
   const opensOn = addDays(from, prediction.earliestDays);
-  // Soil still wet once the window had opened: not before the day after that check.
   const lastWetCheck = lastOf(
     events.filter((e) => e.on >= opensOn),
     "soil_wet",
   );
+  // Soil still wet on day D: not before D + 1, and the window never closes before it opens.
   const earliestOn = lastWetCheck === null ? opensOn : addDays(lastWetCheck, 1);
   const latestOn = addDays(from, prediction.latestDays);
-  return {
-    water: { lastOn: lastWater, earliestOn, latestOn: latestOn > earliestOn ? latestOn : earliestOn },
-    fertilize: { lastOn: lastFertilize, dueOn: addDays(lastFertilize ?? arrivedOn, fertilizeEveryWeeks * 7) },
-    repot: { lastOn: lastRepot, dueOn: addMonths(lastRepot ?? arrivedOn, repotEveryMonths) },
-  };
+  return { lastOn, earliestOn, latestOn: latestOn > earliestOn ? latestOn : earliestOn };
 }
 
 /** Most recent date of an event of `kind` (ISO dates sort as strings), or null. */
