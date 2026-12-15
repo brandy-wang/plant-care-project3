@@ -1,0 +1,39 @@
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { neon } from "@neondatabase/serverless";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-http";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "./schema";
+
+/** Any Drizzle Postgres database with our schema: Neon in production, PGlite locally and in tests. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema, any>;
+
+export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
+
+/** A fresh in-memory PGlite database with every migration applied. One per test file. */
+export async function createTestDb(): Promise<Db> {
+  const db = drizzlePglite({ client: new PGlite(), schema });
+  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  return db;
+}
+
+let dbPromise: Promise<Db> | undefined;
+
+/**
+ * The app's database. With DATABASE_URL (Neon, set by the Vercel integration) it uses Neon's HTTP driver;
+ * migrations run in the deploy step. Without it, a file-backed PGlite in .pglite/ is created and migrated on
+ * first use, so `npm run dev` works with no setup.
+ */
+export function getDb(): Promise<Db> {
+  dbPromise ??= (async () => {
+    const url = process.env.DATABASE_URL;
+    if (url) return drizzleNeon({ client: neon(url), schema }) as unknown as Db;
+    const db = drizzlePglite({ client: new PGlite(path.join(process.cwd(), ".pglite")), schema });
+    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+    return db;
+  })();
+  return dbPromise;
+}
