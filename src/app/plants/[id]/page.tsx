@@ -12,7 +12,7 @@ import { WINDOW_DISTANCE_LABELS, type WindowDistance } from "@/lib/model/window-
 import { plantStatus, type StoredCareEvent } from "@/lib/plants/plant-status";
 import { todayIn } from "@/lib/plants/today";
 import { daysBetween } from "@/lib/schedule";
-import { removePlant } from "./actions";
+import { DeletePlantButton } from "./delete-plant-button";
 import { LogCareForm } from "./log-care-form";
 
 const DIRECTION_NAMES: Record<string, string> = {
@@ -179,12 +179,7 @@ async function PlantDetails({ params }: { params: Promise<{ id: string }> }) {
         >
           Edit plant
         </Link>
-        <form action={removePlant}>
-          <input type="hidden" name="plantId" value={plant.id} />
-          <button className="h-12 w-full rounded-full border border-red-300 font-medium text-red-800">
-            Delete plant
-          </button>
-        </form>
+        <DeletePlantButton plantId={plant.id} nickname={plant.nickname} />
       </div>
     </>
   );
