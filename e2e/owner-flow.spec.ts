@@ -31,6 +31,11 @@ test("owner adds a plant, logs a watering, asks about it, then deletes it", asyn
   await expect(page.getByRole("heading", { level: 1, name: nickname })).toBeVisible();
   await expect(page.getByText(/in \d+–\d+ days/).first()).toBeVisible();
 
+  // It's on home.
+  await page.goto("/home");
+  await expect(page.getByRole("link", { name: `${nickname}: more info` })).toBeVisible();
+  await page.goto(plantUrl);
+
   // Log a watering for today.
   await page.locator("label", { hasText: "Watered" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -44,6 +49,7 @@ test("owner adds a plant, logs a watering, asks about it, then deletes it", asyn
 
   // Delete (also cleans up the test data).
   await page.goto(plantUrl);
+  page.once("dialog", (dialog) => dialog.accept()); // "Delete … and its care log?"
   await page.getByRole("button", { name: "Delete plant" }).click();
   await page.waitForURL(/\/home$/);
   // getByRole skips hidden elements (Next keeps the previous page mounted but hidden).

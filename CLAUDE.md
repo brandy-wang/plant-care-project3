@@ -66,7 +66,7 @@ Owners manage plants; sitters only see today's tasks for shared plants.
   the unit tests and blocks finishing while they fail (quality gate).
 - **Sub-agents** (`.claude/agents/`): `test-writer` (red step of TDD), `security-reviewer` (OWASP pass on a diff),
   `clear-reviewer` (C.L.E.A.R. review of another agent's PR: Context, Logic, Evidence, Architecture, Risk).
-- **Skills** (`.claude/skills/`): `/story-check` (audit one user story), `/mockup` (HTML mockup + screenshot).
+- **Skills** (`.claude/skills/`): `/story-check` (audit one user story); `/mockup` (HTML mockup + screenshot) arrives with PR #20.
 - **MCP** (`.mcp.json`): Playwright, for mockups and checking the running app.
 - **Pre-commit** (husky): secretlint blocks commits that contain keys or tokens.
 

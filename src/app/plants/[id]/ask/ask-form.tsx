@@ -73,7 +73,7 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
             )}
             <p className="mt-3 text-xs text-zinc-600">
               {answer.source === "gemini"
-                ? "Explained by Gemini. Every number comes from Plantcast's model."
+                ? "Explained by Gemini, which is told to use only the numbers from Plantcast's model."
                 : "Gemini wasn't available, so this is Plantcast's built-in explanation."}
             </p>
           </div>
@@ -118,8 +118,9 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
         </button>
       </form>
       <p className="text-xs text-zinc-600">
-        Questions go to Google&apos;s Gemini. Only plant numbers are sent, never your name, email or the plant&apos;s
-        nickname.
+        Your question and this plant&apos;s numbers go to Google&apos;s Gemini, never your name, email or the
+        plant&apos;s nickname, so leave personal details out of the question. On Gemini&apos;s free tier, Google may
+        review prompts.
       </p>
     </div>
   );

@@ -65,5 +65,4 @@ next-env.d.ts
 /.clerk/
 # local PGlite data
 /.pglite/
-/.pglite-e2e/
 !.env.example

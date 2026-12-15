@@ -79,4 +79,15 @@ describe("plantStatus for a plant that arrived long before it was added", () => 
     expect(plantStatus(old, [], "2026-12-14").tasks).toEqual([]);
     expect(plantStatus(old, [], "2026-12-14").schedule.repot.dueOn > "2026-12-14").toBe(true);
   });
+
+  it("still counts care the owner back-dated to before the day it was added", () => {
+    const old = { ...plant, arrivedOn: "2026-10-01", addedOn: "2026-12-10" };
+    const watered = {
+      kind: "water" as const,
+      on: "2026-12-05",
+      predictedEarliestDays: null,
+      predictedLatestDays: null,
+    };
+    expect(plantStatus(old, [watered], "2026-12-14").schedule.water.lastOn).toBe("2026-12-05");
+  });
 });
