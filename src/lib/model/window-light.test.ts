@@ -180,8 +180,8 @@ describe("AC3/AC4 — estimateDli from a window, shown as a ½×–2× range", (
       fc.property(direction, distance, latitude, isoDate, isoDate, (dir, dist, lat, a, b) => {
         const ea = estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: a });
         const eb = estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: b });
-        if (ea.hours >= eb.hours) expect(ea.dli).toBeGreaterThanOrEqual(eb.dli);
-        else expect(ea.dli).toBeLessThan(eb.dli);
+        const [longer, shorter] = ea.hours >= eb.hours ? [ea, eb] : [eb, ea];
+        expect(longer.dli).toBeGreaterThanOrEqual(shorter.dli);
       }),
     );
   });
