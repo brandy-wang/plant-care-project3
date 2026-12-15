@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/lib/auth/session";
 import { createPlant, getDb } from "@/lib/db";
@@ -14,5 +15,6 @@ export async function addPlant(_prev: AddPlantState, formData: FormData): Promis
   const result = parsePlantForm(Object.fromEntries(formData), todayIn());
   if (!result.ok) return { errors: result.errors };
   const plant = await createPlant(await getDb(), ownerId, result.plant);
+  revalidatePath("/home");
   redirect(`/plants/${plant.id}`);
 }
