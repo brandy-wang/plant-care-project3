@@ -187,6 +187,12 @@ describe("explainOrFallback with a backup (OpenRouter) — Gemini first, then th
     expect(r).toEqual({ source: "openrouter", ...goodAnswer });
   });
 
+  it("answers with the backup when Gemini's JSON is invalid", async () => {
+    const badGemini = clientFrom(async () => text(JSON.stringify({ answer: "", numbersUsed: [] })));
+    const r = await explainOrFallback({ question: QUESTION, context, client: badGemini, backup: answering() });
+    expect(r).toEqual({ source: "openrouter", ...goodAnswer });
+  });
+
   it("falls back to built-in with the backup's reason when both fail", async () => {
     const backup = clientFrom(async () => {
       throw Object.assign(new Error("Provider returned error"), { status: 429 });

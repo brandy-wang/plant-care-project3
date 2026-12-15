@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AiRequest } from "./ai-client";
+import { AiOutputError } from "./explainer";
 import { OPENROUTER_DEFAULT_MODEL, openRouterClientFromFetch, OpenRouterError } from "./openrouter-client";
 
 type Sent = { url: string; init: RequestInit; body: Record<string, unknown> };
@@ -98,19 +99,30 @@ describe("openRouterClientFromFetch — adapts OpenRouter chat completions to Ai
     expect(r.content).toEqual({ role: "model", parts: [{ functionCall: call }] });
   });
 
-  it("gives a tool call without an id a stable one, so the reply can refer to it", async () => {
+  it("gives tool calls without an id one that never repeats, even across rounds", async () => {
     const { fetchFn } = fakeFetch({
-      body: chat({ tool_calls: [{ type: "function", function: { name: "what_if", arguments: "{}" } }] }),
+      body: chat({
+        tool_calls: [
+          { type: "function", function: { name: "what_if", arguments: "{}" } },
+          { id: "", type: "function", function: { name: "what_if", arguments: "{}" } },
+        ],
+      }),
     });
-    const r = await openRouterClientFromFetch(fetchFn, "k").generate(request());
-    expect(r.functionCalls[0].id).toBe("call_0");
+    const client = openRouterClientFromFetch(fetchFn, "k");
+    const ids = [
+      ...(await client.generate(request())).functionCalls,
+      ...(await client.generate(request())).functionCalls,
+    ].map((c) => c.id);
+    expect(ids.every((id) => typeof id === "string" && id.startsWith("call_"))).toBe(true);
+    expect(new Set(ids).size).toBe(4);
   });
 
-  it("throws on tool arguments that aren't JSON", async () => {
+  it("passes tool arguments that aren't a JSON object on as missing, so the tool reports the error to the model", async () => {
     const { fetchFn } = fakeFetch({
       body: chat({ tool_calls: [{ id: "c", type: "function", function: { name: "what_if", arguments: "{oops" } }] }),
     });
-    await expect(openRouterClientFromFetch(fetchFn, "k").generate(request())).rejects.toThrow(OpenRouterError);
+    const r = await openRouterClientFromFetch(fetchFn, "k").generate(request());
+    expect(r.functionCalls).toEqual([{ id: "c", name: "what_if", args: undefined }]);
   });
 
   it("sends the tool loop history as assistant tool_calls and tool messages", async () => {
@@ -153,8 +165,20 @@ describe("openRouterClientFromFetch — adapts OpenRouter chat completions to Ai
     await expect(openRouterClientFromFetch(fetchFn, "k").generate(request())).rejects.toMatchObject({ status: 502 });
   });
 
-  it("throws when there is no message", async () => {
+  it("throws invalid output when there is no message", async () => {
     const { fetchFn } = fakeFetch({ body: { choices: [] } });
-    await expect(openRouterClientFromFetch(fetchFn, "k").generate(request())).rejects.toThrow(OpenRouterError);
+    await expect(openRouterClientFromFetch(fetchFn, "k").generate(request())).rejects.toThrow(AiOutputError);
+  });
+
+  it("never puts the upstream error text in the thrown message", async () => {
+    const { fetchFn } = fakeFetch({
+      status: 502,
+      body: { error: { code: 502, message: "upstream said: secret-ish" } },
+    });
+    const err = await openRouterClientFromFetch(fetchFn, "k")
+      .generate(request())
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(OpenRouterError);
+    expect((err as Error).message).not.toContain("upstream said");
   });
 });
