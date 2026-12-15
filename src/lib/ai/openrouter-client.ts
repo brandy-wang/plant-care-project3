@@ -1,4 +1,5 @@
 import type { AiClient, AiContent, AiFunctionCall, AiRequest, AiResponse } from "./ai-client";
+import { AiOutputError } from "./explainer";
 
 /**
  * Backup explainer when Gemini is busy: a free OpenRouter model, called through OpenRouter's OpenAI-style
@@ -68,14 +69,18 @@ function toChatMessages(systemInstruction: string, contents: AiContent[]): ChatM
   return messages;
 }
 
-function parseArgs(json: string | undefined): Record<string, unknown> {
+/**
+ * Tool arguments as an object, or `undefined` when they aren't a JSON object: the tool then rejects them and
+ * the model sees that error on the next round, instead of the whole answer failing.
+ */
+function parseArgs(json: string | undefined): Record<string, unknown> | undefined {
   try {
     const args: unknown = JSON.parse(json || "{}");
     if (typeof args === "object" && args !== null && !Array.isArray(args)) return args as Record<string, unknown>;
   } catch {
     // fall through
   }
-  throw new OpenRouterError("Tool call arguments are not a JSON object");
+  return undefined;
 }
 
 export function openRouterClientFromFetch(
@@ -109,10 +114,11 @@ export function openRouterClientFromFetch(
       // No upstream error text in the message: explainOrFallback logs only a reason anyway (A09).
       if (!res.ok || body.error) throw new OpenRouterError("OpenRouter request failed", body.error?.code ?? res.status);
       const message = body.choices?.[0]?.message;
-      if (!message) throw new OpenRouterError("OpenRouter returned no message", res.status);
+      if (!message) throw new AiOutputError("OpenRouter returned no message");
 
-      const functionCalls: AiFunctionCall[] = (message.tool_calls ?? []).map((c, i) => ({
-        id: c.id ?? `call_${i}`,
+      // Some providers omit ids; ours must be unique across rounds, because the history carries every round.
+      const functionCalls: AiFunctionCall[] = (message.tool_calls ?? []).map((c) => ({
+        id: c.id || `call_${crypto.randomUUID()}`,
         name: c.function?.name,
         args: parseArgs(c.function?.arguments),
       }));
