@@ -73,11 +73,8 @@ describe("AC3 — tasks due today or overdue", () => {
     };
     expect(dueTasks(s, "2026-12-12").map((t) => t.kind)).toEqual(["fertilize", "repot"]);
     expect(dueTasks(s, "2026-12-14").map((t) => t.kind)).toEqual(["fertilize", "repot", "water"]);
-    expect(dueTasks({ ...s, water: { ...s.water, latestOn: "2026-12-14" } }, "2026-12-16").map((t) => t.kind)).toEqual([
-      "water",
-      "fertilize",
-      "repot",
-    ]);
+    const allFourOverdue = { ...s, water: { lastOn: null, earliestOn: "2026-12-10", latestOn: "2026-12-12" } };
+    expect(dueTasks(allFourOverdue, "2026-12-16").map((t) => t.kind)).toEqual(["water", "fertilize", "repot"]);
   });
 
   it("property: sorted by overdueDays, status matches, nothing listed before it is due", () => {
