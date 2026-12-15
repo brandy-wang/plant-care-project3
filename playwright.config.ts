@@ -26,7 +26,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     // Never call Gemini from tests (the app answers with its built-in explanation), and keep test data
-    // in its own PGlite folder, apart from `npm run dev`.
-    env: { GEMINI_API_KEY: "", PGLITE_DIR: ".pglite-e2e" },
+    // in an in-memory PGlite, apart from `npm run dev`.
+    env: { GEMINI_API_KEY: "", PGLITE_DIR: "memory" },
   },
 });
