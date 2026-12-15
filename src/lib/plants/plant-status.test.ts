@@ -72,3 +72,11 @@ describe("plantStatus", () => {
     expect(wet.prediction.latestDays).toBeGreaterThanOrEqual(base.prediction.latestDays);
   });
 });
+
+describe("plantStatus for a plant that arrived long before it was added", () => {
+  it("counts schedules from the day it was added to the app, not from years ago", () => {
+    const old = { ...plant, arrivedOn: "2024-11-01", addedOn: "2026-12-14" };
+    expect(plantStatus(old, [], "2026-12-14").tasks).toEqual([]);
+    expect(plantStatus(old, [], "2026-12-14").schedule.repot.dueOn > "2026-12-14").toBe(true);
+  });
+});
