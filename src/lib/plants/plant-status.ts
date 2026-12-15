@@ -58,16 +58,19 @@ export type PlantStatus = Omit<PlantPrediction, "prediction"> & {
 
 /** Everything the home and plant screens show about one plant on `today`. */
 export function plantStatus(
-  plant: PlantModelInput & { arrivedOn: string },
+  plant: PlantModelInput & { arrivedOn: string; addedOn?: string },
   events: StoredCareEvent[],
   today: string,
 ): PlantStatus {
   const { profile, light, prediction: modelPrediction } = predictForPlant(plant, today);
   const calibration = calibrationFactor(observationsFrom(events));
   const prediction = adjustPrediction(modelPrediction, calibration);
+  // Without a care log we don't know what happened before the plant was added, so schedules start then.
+  const trackedFrom = plant.addedOn && plant.addedOn > plant.arrivedOn ? plant.addedOn : plant.arrivedOn;
+  const scheduleStart = trackedFrom <= today ? trackedFrom : today;
   const schedule = computeSchedule({
     today,
-    arrivedOn: plant.arrivedOn <= today ? plant.arrivedOn : today,
+    arrivedOn: scheduleStart,
     events: events.map(({ kind, on }) => ({ kind, on })),
     prediction,
     fertilizeEveryWeeks: profile.fertilizeEveryWeeks,
