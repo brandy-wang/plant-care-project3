@@ -15,6 +15,15 @@ const soilWet = (days: number, predicted = tens): Observation => ({
   predicted,
 });
 
+const range = fc
+  .tuple(fc.integer({ min: 1, max: 60 }), fc.integer({ min: 0, max: 30 }))
+  .map(([e, extra]) => ({ earliestDays: e, latestDays: Math.min(60, e + extra) }));
+const observation: fc.Arbitrary<Observation> = fc.record({
+  kind: fc.constantFrom("water" as const, "soil_wet" as const),
+  daysSinceLastWatering: fc.integer({ min: 0, max: 120 }),
+  predicted: range,
+});
+
 describe("AC4 — calibration factor from watering logs", () => {
   it("is 1 with no observations", () => {
     expect(calibrationFactor([])).toBe(1);
@@ -51,15 +60,6 @@ describe("AC4 — calibration factor from watering logs", () => {
   it("is clamped to [0.5, 2]", () => {
     expect(calibrationFactor([water(30, typical)])).toBe(2);
     expect(calibrationFactor([water(2, typical)])).toBe(0.5);
-  });
-
-  const range = fc
-    .tuple(fc.integer({ min: 1, max: 60 }), fc.integer({ min: 0, max: 30 }))
-    .map(([e, extra]) => ({ earliestDays: e, latestDays: Math.min(60, e + extra) }));
-  const observation: fc.Arbitrary<Observation> = fc.record({
-    kind: fc.constantFrom("water" as const, "soil_wet" as const),
-    daysSinceLastWatering: fc.integer({ min: 0, max: 120 }),
-    predicted: range,
   });
 
   it("property: always within [0.5, 2]", () => {
