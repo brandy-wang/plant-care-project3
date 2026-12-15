@@ -93,3 +93,29 @@ describe("AC4 — logging 'soil still wet' pushes the next watering later", () =
     expect(s.water).toMatchObject({ earliestOn: "2026-11-22", latestOn: "2026-11-26" });
   });
 });
+
+describe("events outside [arrivedOn, today] are ignored, not thrown", () => {
+  it("ignores events dated after today", () => {
+    const events = [ev("water", "2026-12-01"), ev("water", "2026-12-20"), ev("soil_wet", "2026-12-21")];
+    expect(computeSchedule({ ...base, events }).water).toEqual({
+      lastOn: "2026-12-01",
+      earliestOn: "2026-12-10",
+      latestOn: "2026-12-14",
+    });
+  });
+
+  it("ignores events dated before the plant arrived", () => {
+    const events = [ev("fertilize", "2026-10-15"), ev("repot", "2026-10-31"), ev("water", "2026-10-30")];
+    const s = computeSchedule({ ...base, events });
+    expect(s.water.lastOn).toBeNull();
+    expect(s.fertilize).toEqual({ lastOn: null, dueOn: "2026-11-29" });
+    expect(s.repot.lastOn).toBeNull();
+  });
+
+  it("keeps events dated exactly on the arrival date or today", () => {
+    const events = [ev("repot", "2026-11-01"), ev("water", "2026-12-14")];
+    const s = computeSchedule({ ...base, events });
+    expect(s.repot.lastOn).toBe("2026-11-01");
+    expect(s.water.lastOn).toBe("2026-12-14");
+  });
+});
