@@ -19,7 +19,9 @@ export type CareSchedule = {
 
 /** Next watering window and fertilize / repot due dates from the plant's care log. */
 export function computeSchedule(input: ScheduleInput): CareSchedule {
-  const { arrivedOn, events, prediction, fertilizeEveryWeeks, repotEveryMonths } = input;
+  const { today, arrivedOn, prediction, fertilizeEveryWeeks, repotEveryMonths } = input;
+  // Future-dated or pre-arrival logs are data-entry slips; skip them rather than fail the whole page.
+  const events = input.events.filter((e) => e.on >= arrivedOn && e.on <= today);
   const lastWater = lastOf(events, "water");
   const from = lastWater ?? arrivedOn;
   const lastFertilize = lastOf(events, "fertilize");
