@@ -31,6 +31,8 @@ export function getDb(): Promise<Db> {
   dbPromise ??= (async () => {
     const url = process.env.DATABASE_URL;
     if (url) return drizzleNeon({ client: neon(url), schema }) as unknown as Db;
+    // On Vercel a local PGlite would be thrown away on every cold start: fail loudly instead.
+    if (process.env.VERCEL) throw new Error("DATABASE_URL is not set: connect Neon to this Vercel project");
     const db = drizzlePglite({ client: new PGlite(path.join(process.cwd(), ".pglite")), schema });
     await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
     return db;
