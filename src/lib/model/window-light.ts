@@ -115,24 +115,31 @@ export function dayLengthHours(latitudeDeg: number, dayOfYear: number): number {
   return (HOURS_PER_DAY / Math.PI) * Math.acos(cosSunsetHourAngle);
 }
 
+/** Typical daytime lux from the foot-candle table, mirrored south of the equator. */
+function windowLux(direction: WindowDirection, distance: WindowDistance, latitudeDeg: number): number {
+  const tableDirection = latitudeDeg < 0 ? SOUTHERN_HEMISPHERE_EQUIVALENT[direction] : direction;
+  return FOOT_CANDLES[tableDirection][distance] * LUX_PER_FOOT_CANDLE;
+}
+
 /** Estimated daily light integral at a plant near a window, with a ½×–2× range for display. */
 export function estimateDli(input: WindowLightInput): DliEstimate {
-  if (!WINDOW_DIRECTIONS.includes(input.direction)) {
-    throw new RangeError(`direction must be one of ${WINDOW_DIRECTIONS.join(", ")}, got ${input.direction}`);
+  const { direction, distance, latitudeDeg, isoDate, luxReading } = input;
+  if (!WINDOW_DIRECTIONS.includes(direction)) {
+    throw new RangeError(`direction must be one of ${WINDOW_DIRECTIONS.join(", ")}, got ${direction}`);
   }
-  if (!WINDOW_DISTANCES.includes(input.distance)) {
-    throw new RangeError(`distance must be one of ${WINDOW_DISTANCES.join(", ")}, got ${input.distance}`);
+  if (!WINDOW_DISTANCES.includes(distance)) {
+    throw new RangeError(`distance must be one of ${WINDOW_DISTANCES.join(", ")}, got ${distance}`);
   }
-  const hours = dayLengthHours(input.latitudeDeg, dayOfYear(input.isoDate));
-  const source = input.luxReading === undefined ? "window" : "lux";
-  let lux: number;
-  if (input.luxReading === undefined) {
-    const tableDirection = input.latitudeDeg < 0 ? SOUTHERN_HEMISPHERE_EQUIVALENT[input.direction] : input.direction;
-    lux = FOOT_CANDLES[tableDirection][input.distance] * LUX_PER_FOOT_CANDLE;
-  } else {
-    assertInRange("luxReading", input.luxReading, 0, MAX_LUX_READING);
-    lux = input.luxReading;
-  }
+  if (luxReading !== undefined) assertInRange("luxReading", luxReading, 0, MAX_LUX_READING);
+
+  const hours = dayLengthHours(latitudeDeg, dayOfYear(isoDate));
+  const lux = luxReading ?? windowLux(direction, distance, latitudeDeg);
   const dli = dliFromLux(lux, hours);
-  return { dli, low: dli / DLI_UNCERTAINTY_FACTOR, high: dli * DLI_UNCERTAINTY_FACTOR, source, hours };
+  return {
+    dli,
+    low: dli / DLI_UNCERTAINTY_FACTOR,
+    high: dli * DLI_UNCERTAINTY_FACTOR,
+    source: luxReading === undefined ? "window" : "lux",
+    hours,
+  };
 }
