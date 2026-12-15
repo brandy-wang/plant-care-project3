@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@google/genai";
 import type { AiClient, AiResponse } from "./ai-client";
-import { ASK_TIMEOUT_MS, builtInAnswer, explainOrFallback } from "./explain-or-fallback";
+import { ASK_TIMEOUT_MS, builtInAnswer, explainOrFallback, GEMINI_SHARE_MS } from "./explain-or-fallback";
 import { toPlantContext } from "./plant-context";
 
 const context = toPlantContext({
@@ -154,5 +154,98 @@ describe("explainOrFallback — never throws, always answers", () => {
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain("error");
     expect(logged).not.toContain(QUESTION);
+  });
+});
+
+describe("explainOrFallback with a backup (OpenRouter) — Gemini first, then the backup, then built-in", () => {
+  const busy = () =>
+    clientFrom(async () => {
+      throw new ApiError({ message: "This model is currently experiencing high demand", status: 503 });
+    });
+  const answering = (answer = goodAnswer) => clientFrom(vi.fn(async () => text(JSON.stringify(answer))));
+  const hanging = (onSignal: (s: AbortSignal) => void) =>
+    clientFrom((request) => {
+      onSignal(request.signal);
+      return new Promise<AiResponse>(() => {});
+    });
+
+  it("doesn't call the backup when Gemini answers", async () => {
+    const backup = answering();
+    const r = await explainOrFallback({ question: QUESTION, context, client: answering(), backup });
+    expect(r).toEqual({ source: "gemini", ...goodAnswer });
+    expect(backup.generate).not.toHaveBeenCalled();
+  });
+
+  it("answers with the backup when Gemini is busy", async () => {
+    const backupAnswer = { answer: "In 6–10 days.", numbersUsed: [{ label: "Range", value: "6–10 days" }] };
+    const r = await explainOrFallback({ question: QUESTION, context, client: busy(), backup: answering(backupAnswer) });
+    expect(r).toEqual({ source: "openrouter", ...backupAnswer });
+  });
+
+  it("answers with the backup when there is no Gemini key", async () => {
+    const r = await explainOrFallback({ question: QUESTION, context, client: null, backup: answering() });
+    expect(r).toEqual({ source: "openrouter", ...goodAnswer });
+  });
+
+  it("falls back to built-in with the backup's reason when both fail", async () => {
+    const backup = clientFrom(async () => {
+      throw Object.assign(new Error("Provider returned error"), { status: 429 });
+    });
+    const r = await explainOrFallback({ question: QUESTION, context, client: busy(), backup });
+    expect(r).toMatchObject({ source: "built-in", fallbackReason: "rate-limited" });
+  });
+
+  it("falls back with no-key when neither key is set", async () => {
+    const r = await explainOrFallback({ question: QUESTION, context, client: null, backup: null });
+    expect(r).toMatchObject({ source: "built-in", fallbackReason: "no-key" });
+  });
+
+  it(`gives Gemini ${GEMINI_SHARE_MS} ms, the backup the rest, and stops at ${ASK_TIMEOUT_MS} ms in all`, async () => {
+    expect(GEMINI_SHARE_MS).toBe(10_000);
+    vi.useFakeTimers();
+    let geminiSignal: AbortSignal | undefined;
+    let backupSignal: AbortSignal | undefined;
+    const pending = explainOrFallback({
+      question: QUESTION,
+      context,
+      client: hanging((s) => (geminiSignal = s)),
+      backup: hanging((s) => (backupSignal = s)),
+    });
+    await vi.advanceTimersByTimeAsync(GEMINI_SHARE_MS - 1);
+    expect(backupSignal).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(geminiSignal?.aborted).toBe(true);
+    expect(backupSignal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - GEMINI_SHARE_MS - 1);
+    expect(backupSignal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toMatchObject({ source: "built-in", fallbackReason: "timeout" });
+    expect(backupSignal?.aborted).toBe(true);
+  });
+
+  it("gives the backup all the time Gemini didn't use", async () => {
+    vi.useFakeTimers();
+    let backupSignal: AbortSignal | undefined;
+    const pending = explainOrFallback({
+      question: QUESTION,
+      context,
+      client: busy(),
+      backup: hanging((s) => (backupSignal = s)),
+    });
+    await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - 1);
+    expect(backupSignal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(pending).resolves.toMatchObject({ source: "built-in", fallbackReason: "timeout" });
+  });
+
+  it("logs each provider's reason only, never the question or error text", async () => {
+    const backup = clientFrom(async () => {
+      throw new Error(`upstream echoed: ${QUESTION}`);
+    });
+    await explainOrFallback({ question: QUESTION, context, client: busy(), backup });
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain("gemini");
+    expect(logged).not.toContain(QUESTION);
+    expect(logged).not.toContain("high demand");
   });
 });
