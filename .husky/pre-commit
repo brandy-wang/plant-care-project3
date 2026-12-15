@@ -1,0 +1,4 @@
+# Block commits that contain secrets (API keys, tokens, private keys) in staged files.
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+echo "$files" | tr '\n' '\0' | xargs -0 npx --no-install secretlint --secretlintignore .secretlintignore
