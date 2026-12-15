@@ -1,5 +1,6 @@
-import type { CareEvent, CareEventKind, DayRange } from "./care-event";
-import { addDays, addMonths, type IsoDate } from "./dates";
+import { CARE_EVENT_KINDS, type CareEvent, type CareEventKind, type DayRange } from "./care-event";
+import { addDays, addMonths, assertIsoDate, type IsoDate } from "./dates";
+import { assertDayRange, assertPositiveInteger } from "./validate";
 
 export type ScheduleInput = {
   today: IsoDate;
@@ -19,6 +20,7 @@ export type CareSchedule = {
 
 /** Next watering window and fertilize / repot due dates from the plant's care log. */
 export function computeSchedule(input: ScheduleInput): CareSchedule {
+  assertScheduleInput(input);
   const { today, arrivedOn, prediction, fertilizeEveryWeeks, repotEveryMonths } = input;
   // Future-dated or pre-arrival logs are data-entry slips; skip them rather than fail the whole page.
   const events = input.events.filter((e) => e.on >= arrivedOn && e.on <= today);
@@ -47,4 +49,21 @@ function lastOf(events: CareEvent[], kind: CareEventKind): IsoDate | null {
     (last, e) => (e.kind === kind && (last === null || e.on > last) ? e.on : last),
     null,
   );
+}
+
+function assertScheduleInput({ today, arrivedOn, events, prediction, ...intervals }: ScheduleInput): void {
+  assertIsoDate("today", today);
+  assertIsoDate("arrivedOn", arrivedOn);
+  if (arrivedOn > today) {
+    throw new RangeError(`arrivedOn must not be after today (${today}), got ${arrivedOn}`);
+  }
+  events.forEach((e, i) => {
+    if (!CARE_EVENT_KINDS.includes(e.kind)) {
+      throw new RangeError(`events[${i}].kind must be one of ${CARE_EVENT_KINDS.join(", ")}, got ${e.kind}`);
+    }
+    assertIsoDate(`events[${i}].on`, e.on);
+  });
+  assertDayRange("prediction", prediction);
+  assertPositiveInteger("fertilizeEveryWeeks", intervals.fertilizeEveryWeeks);
+  assertPositiveInteger("repotEveryMonths", intervals.repotEveryMonths);
 }

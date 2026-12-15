@@ -14,6 +14,11 @@ function toUtcMs(name: string, iso: IsoDate): number {
   return ms;
 }
 
+/** Throws a RangeError naming the parameter unless `iso` is a real calendar date "YYYY-MM-DD". */
+export function assertIsoDate(name: string, iso: IsoDate): void {
+  toUtcMs(name, iso);
+}
+
 function fromUtcMs(ms: number): IsoDate {
   return new Date(ms).toISOString().slice(0, 10);
 }
