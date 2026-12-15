@@ -21,3 +21,8 @@ export function addDays(iso: IsoDate, n: number): IsoDate {
 export function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
   return Math.round((toUtcMs(toIso) - toUtcMs(fromIso)) / MS_PER_DAY);
 }
+
+/** The same day `n` months later, clamped to the end of a shorter month (Jan 31 + 1 → Feb 28/29). */
+export function addMonths(iso: IsoDate, n: number): IsoDate {
+  throw new Error(`not implemented: addMonths(${iso}, ${n})`);
+}

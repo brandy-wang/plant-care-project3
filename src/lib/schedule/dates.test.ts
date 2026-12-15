@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { addDays, daysBetween } from "./dates";
+import { addDays, addMonths, daysBetween } from "./dates";
 
 const isoDate = fc
   .date({ min: new Date("1990-01-01T00:00:00Z"), max: new Date("2100-12-31T00:00:00Z"), noInvalidDate: true })
@@ -42,6 +42,47 @@ describe("calendar date helpers — addDays / daysBetween", () => {
     fc.assert(
       fc.property(isoDate, fc.integer({ min: -2000, max: 2000 }), (a, n) => {
         expect(daysBetween(a, addDays(a, n))).toBe(n);
+      }),
+    );
+  });
+});
+
+describe("calendar date helpers — addMonths", () => {
+  it("keeps the day of month when it exists", () => {
+    expect(addMonths("2026-12-14", 1)).toBe("2027-01-14");
+    expect(addMonths("2026-03-15", 6)).toBe("2026-09-15");
+  });
+
+  it("clamps to the last day of a shorter month", () => {
+    expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-08-31", 1)).toBe("2026-09-30");
+    expect(addMonths("2026-03-31", -1)).toBe("2026-02-28");
+  });
+
+  it("rolls over year boundaries in both directions", () => {
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2027-01-15", -2)).toBe("2026-11-15");
+    expect(addMonths("2026-05-01", 24)).toBe("2028-05-01");
+  });
+
+  it("Feb 29 plus 12 months lands on Feb 28 in a common year", () => {
+    expect(addMonths("2028-02-29", 12)).toBe("2029-02-28");
+  });
+
+  it("adding zero months returns the same date", () => {
+    expect(addMonths("2026-12-14", 0)).toBe("2026-12-14");
+  });
+
+  it("property: result is always a valid date in the target month, never past the original day", () => {
+    fc.assert(
+      fc.property(isoDate, fc.integer({ min: -60, max: 60 }), (a, n) => {
+        const out = addMonths(a, n);
+        const [y, m, d] = [Number(a.slice(0, 4)), Number(a.slice(5, 7)), Number(a.slice(8, 10))];
+        const monthIndex = y * 12 + (m - 1) + n;
+        expect(Number(out.slice(0, 4)) * 12 + Number(out.slice(5, 7)) - 1).toBe(monthIndex);
+        expect(Number(out.slice(8, 10))).toBeLessThanOrEqual(d);
+        expect(addDays(out, 0)).toBe(out);
       }),
     );
   });
