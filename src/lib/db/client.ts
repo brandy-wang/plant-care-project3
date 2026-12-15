@@ -31,9 +31,15 @@ export function getDb(): Promise<Db> {
   dbPromise ??= (async () => {
     const url = process.env.DATABASE_URL;
     if (url) return drizzleNeon({ client: neon(url), schema }) as unknown as Db;
-    const db = drizzlePglite({ client: new PGlite(path.join(process.cwd(), ".pglite")), schema });
+    // PGLITE_DIR lets E2E use its own folder: two servers must never open the same PGlite files.
+    const dir = path.join(process.cwd(), process.env.PGLITE_DIR || ".pglite");
+    const db = drizzlePglite({ client: new PGlite(dir), schema });
     await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
     return db;
   })();
+  // Don't cache a failed start: the next request tries again instead of failing until a restart.
+  dbPromise.catch(() => {
+    dbPromise = undefined;
+  });
   return dbPromise;
 }
