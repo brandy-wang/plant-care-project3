@@ -88,9 +88,23 @@ describe("care events (owner-scoped)", () => {
     expect((await getPlant(db, ALICE, plant.id))?.potDiameterCm).toBe(18);
   });
 
-  it("lists every event across the owner's plants for the home screen", async () => {
+  it("lists every event across the owner's plants for the home screen, and no one else's", async () => {
+    const mine = await createPlant(db, ALICE, pothos);
+    const theirs = await createPlant(db, BOB, pothos);
+    await logOwnerCareEvent(db, ALICE, mine.id, { kind: "water", on: "2026-12-11" });
+    await logOwnerCareEvent(db, BOB, theirs.id, { kind: "water", on: "2026-12-11" });
     const all = await listCareEventsForOwner(db, ALICE);
-    expect(all.length).toBeGreaterThan(0);
+    expect(all.some((e) => e.plantId === mine.id)).toBe(true);
+    expect(all.some((e) => e.plantId === theirs.id)).toBe(false);
     expect(await listCareEventsForOwner(db, "user_nobody")).toEqual([]);
+  });
+
+  it("a repot with an impossible pot size is refused before anything is written", async () => {
+    const plant = await createPlant(db, ALICE, pothos);
+    await expect(
+      logOwnerCareEvent(db, ALICE, plant.id, { kind: "repot", on: "2026-12-10", newPotDiameterCm: 80 }),
+    ).rejects.toThrow(RangeError);
+    expect(await listCareEvents(db, ALICE, plant.id)).toEqual([]);
+    expect((await getPlant(db, ALICE, plant.id))?.potDiameterCm).toBe(pothos.potDiameterCm);
   });
 });
