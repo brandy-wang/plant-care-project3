@@ -56,3 +56,40 @@ describe("AC2 — fertilize and repot due dates", () => {
     expect(s.repot.dueOn).toBe("2027-02-28");
   });
 });
+
+describe("AC4 — logging 'soil still wet' pushes the next watering later", () => {
+  const watered = ev("water", "2026-12-01"); // window 2026-12-10 … 2026-12-14
+  const water = (...extra: CareEvent[]) => computeSchedule({ ...base, events: [watered, ...extra] }).water;
+
+  it("soil wet inside the window moves earliest to the next day", () => {
+    expect(water(ev("soil_wet", "2026-12-12"))).toEqual({
+      lastOn: "2026-12-01",
+      earliestOn: "2026-12-13",
+      latestOn: "2026-12-14",
+    });
+  });
+
+  it("counts on the day the window opens", () => {
+    expect(water(ev("soil_wet", "2026-12-10")).earliestOn).toBe("2026-12-11");
+  });
+
+  it("soil wet on the last day pushes latest along with earliest", () => {
+    expect(water(ev("soil_wet", "2026-12-14"))).toMatchObject({ earliestOn: "2026-12-15", latestOn: "2026-12-15" });
+  });
+
+  it("uses the latest soil-wet check when there are several", () => {
+    expect(water(ev("soil_wet", "2026-12-13"), ev("soil_wet", "2026-12-11")).earliestOn).toBe("2026-12-14");
+  });
+
+  it("ignores soil wet before the window opened", () => {
+    expect(water(ev("soil_wet", "2026-12-05"))).toMatchObject({ earliestOn: "2026-12-10", latestOn: "2026-12-14" });
+  });
+
+  it("a newer watering resets the window (an older soil-wet check no longer applies)", () => {
+    const s = computeSchedule({
+      ...base,
+      events: [ev("water", "2026-11-01"), ev("soil_wet", "2026-11-12"), ev("water", "2026-11-13")],
+    });
+    expect(s.water).toMatchObject({ earliestOn: "2026-11-22", latestOn: "2026-11-26" });
+  });
+});
