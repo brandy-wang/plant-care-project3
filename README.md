@@ -67,7 +67,7 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up` | in-app sign-in pages |
 | `DATABASE_URL` | Neon in production (unset locally: PGlite) |
 | `GEMINI_API_KEY` | "Ask about this plant" with Gemini (unset: built-in explanation) |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | backup when Gemini fails (optional; model defaults to `meta/muse-ember-1.1:free`) |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | backup when Gemini fails (optional; model defaults to `meta/muse-ember-1.1:free` and must support tools and structured outputs) |
 | `E2E_OWNER_EMAIL` | the signed-in E2E test (a Clerk `+clerk_test` user) |
 
 ## Tests and checks

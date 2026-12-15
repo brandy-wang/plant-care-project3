@@ -75,7 +75,7 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
               {answer.source === "gemini"
                 ? "Explained by Gemini, which is told to use only the numbers from Plantcast's model."
                 : answer.source === "openrouter"
-                  ? "Gemini was busy, so a backup AI model (through OpenRouter) explained this. It is told to use only the numbers from Plantcast's model."
+                  ? "Gemini couldn't answer, so a backup AI model (through OpenRouter) explained this. It is told to use only the numbers from Plantcast's model."
                   : "The AI explainer wasn't available, so this is Plantcast's built-in explanation."}
             </p>
           </div>
@@ -120,9 +120,10 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
         </button>
       </form>
       <p className="text-xs text-zinc-600">
-        Your question and this plant&apos;s numbers go to Google&apos;s Gemini or, if Gemini is busy, through OpenRouter
-        to a free backup model. Your name, email and the plant&apos;s nickname are never sent, so leave personal details
-        out of the question. On these free tiers, the AI providers may review or keep prompts.
+        Your question and this plant&apos;s numbers are sent to Google&apos;s Gemini and, when Gemini can&apos;t answer,
+        also through OpenRouter to a free backup model. Your name, email and the plant&apos;s nickname are never sent,
+        so leave personal details out of the question. On these free tiers, the AI providers may review, keep or train
+        on prompts.
       </p>
     </div>
   );

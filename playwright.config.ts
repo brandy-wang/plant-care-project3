@@ -23,7 +23,8 @@ export default defineConfig({
   webServer: {
     command: "npm run build && npm run start",
     url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a running `npm run dev`: it loads .env.local, so its AI keys would make real calls.
+    reuseExistingServer: false,
     timeout: 180_000,
     // Never call Gemini or OpenRouter from tests (the app answers with its built-in explanation), and keep test data
     // in an in-memory PGlite, apart from `npm run dev`.
