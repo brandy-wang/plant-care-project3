@@ -1,5 +1,15 @@
 import type { SoilType, WateringPreference } from "@/lib/model";
-import type { CareCategoryId } from "./categories";
+import { CARE_CATEGORIES, CARE_CATEGORY_IDS, type CareCategory, type CareCategoryId } from "./categories";
+
+export type CareProfile = {
+  categoryId: CareCategoryId;
+  preference: WateringPreference;
+  /** Default soil; the owner may still pick another. */
+  soil: SoilType;
+  repotEveryMonths: number;
+  fertilizeEveryWeeks: number;
+  light: CareCategory["light"];
+};
 
 export type Species = {
   /** Kebab-case slug of the common name; stable, other tables key on it. */
@@ -110,4 +120,28 @@ export const SPECIES: readonly Species[] = [
 
 export function getSpecies(id: string): Species | undefined {
   return SPECIES.find((s) => s.id === id);
+}
+
+/**
+ * Care defaults for a plant. With a species, its own category and overrides apply (input categoryId is ignored);
+ * with `speciesId: null` ("Other") the owner's chosen category is used.
+ */
+export function resolveCareProfile(input: { speciesId: string | null; categoryId: CareCategoryId }): CareProfile {
+  const species = input.speciesId === null ? undefined : getSpecies(input.speciesId);
+  if (input.speciesId !== null && !species) {
+    throw new RangeError(`speciesId must be a known species, got ${input.speciesId}`);
+  }
+  const categoryId = species?.categoryId ?? input.categoryId;
+  if (!CARE_CATEGORY_IDS.includes(categoryId)) {
+    throw new RangeError(`categoryId must be one of ${CARE_CATEGORY_IDS.join(", ")}, got ${categoryId}`);
+  }
+  const category = CARE_CATEGORIES[categoryId];
+  return {
+    categoryId,
+    preference: species?.override?.preference ?? category.preference,
+    soil: species?.override?.soil ?? category.defaultSoil,
+    repotEveryMonths: category.repotEveryMonths,
+    fertilizeEveryWeeks: category.fertilizeEveryWeeks,
+    light: category.light,
+  };
 }
