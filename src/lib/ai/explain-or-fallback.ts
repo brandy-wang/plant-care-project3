@@ -5,7 +5,7 @@ import { AiOutputError, askPlant, QuestionSchema, type PlantAnswer } from "./exp
 import type { PlantContext } from "./plant-context";
 
 /** Give Gemini this long for the whole tool loop, then answer with the built-in explanation. */
-export const ASK_TIMEOUT_MS = 8000;
+export const ASK_TIMEOUT_MS = 20_000;
 
 export type FallbackReason = "no-key" | "invalid-question" | "timeout" | "rate-limited" | "invalid-output" | "error";
 
