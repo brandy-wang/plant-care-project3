@@ -51,6 +51,18 @@ export const FOOT_CANDLES: Readonly<Record<WindowDirection, FootCandleRow>> = {
   NW: NORTH_DIAGONAL_FC,
 };
 
+// South of the equator the sun is to the north, so the table is mirrored (docs/research/window-dli.md#recommendation).
+const SOUTHERN_HEMISPHERE_EQUIVALENT: Readonly<Record<WindowDirection, WindowDirection>> = {
+  N: "S",
+  NE: "SE",
+  E: "E",
+  SE: "NE",
+  S: "N",
+  SW: "NW",
+  W: "W",
+  NW: "SW",
+};
+
 // The estimate is shown as ÷2 to ×2 (docs/research/window-dli.md#presenting-uncertainty-to-users).
 const DLI_UNCERTAINTY_FACTOR = 2;
 
@@ -107,7 +119,8 @@ export function estimateDli(input: WindowLightInput): DliEstimate {
     throw new RangeError(`distance must be one of ${WINDOW_DISTANCES.join(", ")}, got ${input.distance}`);
   }
   const hours = dayLengthHours(input.latitudeDeg, dayOfYear(input.isoDate));
-  const lux = FOOT_CANDLES[input.direction][input.distance] * LUX_PER_FOOT_CANDLE;
+  const tableDirection = input.latitudeDeg < 0 ? SOUTHERN_HEMISPHERE_EQUIVALENT[input.direction] : input.direction;
+  const lux = FOOT_CANDLES[tableDirection][input.distance] * LUX_PER_FOOT_CANDLE;
   const dli = dliFromLux(lux, hours);
   return { dli, low: dli / DLI_UNCERTAINTY_FACTOR, high: dli * DLI_UNCERTAINTY_FACTOR, source: "window", hours };
 }
