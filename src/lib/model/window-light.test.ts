@@ -248,3 +248,46 @@ describe("AC3 — southern hemisphere: the sunny side is north", () => {
     );
   });
 });
+
+describe("AC3 — a phone lux reading overrides the window table", () => {
+  const bayAreaJune = { latitudeDeg: DEFAULT_LATITUDE_DEG, isoDate: "2026-06-21" } as const;
+
+  it("uses dliFromLux(luxReading, day length) and marks the source", () => {
+    // 20 000 lux / 54 × 14.580 h × 3600 / 1e6
+    const e = estimateDli({ ...bayAreaJune, direction: "N", distance: "far", luxReading: 20_000 });
+    expect(e.source).toBe("lux");
+    expect(e.hours).toBeCloseTo(14.58, 2);
+    expect(e.dli).toBeCloseTo(19.4406, 4);
+    expect(e.low).toBeCloseTo(e.dli / 2, 10);
+    expect(e.high).toBeCloseTo(e.dli * 2, 10);
+  });
+
+  it("a reading of 0 lux means no light, not 'use the table'", () => {
+    expect(estimateDli({ ...bayAreaJune, direction: "S", distance: "sill", luxReading: 0 })).toMatchObject({
+      dli: 0,
+      source: "lux",
+    });
+  });
+
+  it("rejects readings outside 0–200 000 lux, naming luxReading", () => {
+    const base = { ...bayAreaJune, direction: "S", distance: "sill" } as const;
+    expect(() => estimateDli({ ...base, luxReading: -1 })).toThrow(/luxReading/);
+    expect(() => estimateDli({ ...base, luxReading: 200_001 })).toThrow(RangeError);
+    expect(() => estimateDli({ ...base, luxReading: Number.NaN })).toThrow(/luxReading/);
+  });
+
+  it("property: with a reading, direction and distance do not matter", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...WINDOW_DIRECTIONS),
+        fc.constantFrom(...WINDOW_DISTANCES),
+        fc.double({ min: 0, max: 200_000, noNaN: true }),
+        (direction, distance, luxReading) => {
+          const e = estimateDli({ ...bayAreaJune, direction, distance, luxReading });
+          const ref = estimateDli({ ...bayAreaJune, direction: "S", distance: "sill", luxReading });
+          expect(e.dli).toBe(ref.dli);
+        },
+      ),
+    );
+  });
+});
