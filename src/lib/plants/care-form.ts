@@ -1,12 +1,11 @@
 import { z } from "zod";
+import { isCalendarDate } from "./iso-date";
 import { MAX_POT_DIAMETER_CM, MIN_POT_DIAMETER_CM } from "@/lib/model";
 import { CARE_EVENT_KINDS, type CareEventKind } from "@/lib/schedule";
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 const fields = z.object({
   kind: z.enum(CARE_EVENT_KINDS, "Pick what you did"),
-  on: z.string().regex(ISO_DATE, "Pick a date"),
+  on: z.string().refine(isCalendarDate, "Pick a date"),
   newPotDiameterCm: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
     z.coerce

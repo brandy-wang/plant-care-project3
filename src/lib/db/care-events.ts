@@ -1,7 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "./client";
 import { getPlant, updatePlant } from "./plants";
-import { careEvents, plants, type CareEventRow } from "./schema";
+import { careEvents, MAX_POT_DIAMETER_CM, MIN_POT_DIAMETER_CM, plants, type CareEventRow } from "./schema";
 
 export type NewCareEvent = {
   kind: CareEventRow["kind"];
@@ -20,13 +20,19 @@ export async function logOwnerCareEvent(
 ): Promise<CareEventRow | null> {
   const plant = await getPlant(db, ownerId, plantId);
   if (!plant) return null;
+  const newPot = event.kind === "repot" ? event.newPotDiameterCm : null;
+  // Neon's HTTP driver has no interactive transactions, so check first and change the pot before logging:
+  // a bad size writes nothing, and the event is only logged once the pot change has succeeded.
+  if (newPot != null) {
+    if (!(newPot >= MIN_POT_DIAMETER_CM && newPot <= MAX_POT_DIAMETER_CM)) {
+      throw new RangeError(`newPotDiameterCm must be ${MIN_POT_DIAMETER_CM}–${MAX_POT_DIAMETER_CM}, got ${newPot}`);
+    }
+    await updatePlant(db, ownerId, plantId, { potDiameterCm: newPot });
+  }
   const [row] = await db
     .insert(careEvents)
     .values({ ...event, plantId, actorId: ownerId, actorRole: "owner" })
     .returning();
-  if (event.kind === "repot" && event.newPotDiameterCm) {
-    await updatePlant(db, ownerId, plantId, { potDiameterCm: event.newPotDiameterCm });
-  }
   return row;
 }
 

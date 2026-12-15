@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCalendarDate } from "./iso-date";
 import { CARE_CATEGORY_IDS, type CareCategoryId } from "@/lib/catalog/categories";
 import { getSpecies } from "@/lib/catalog/species";
 import { MAX_POT_DIAMETER_CM, MIN_POT_DIAMETER_CM, SOIL_TYPES } from "@/lib/model";
@@ -7,7 +8,6 @@ import type { NewPlant } from "@/lib/db/schema";
 
 export const OTHER_SPECIES = "other";
 const MAX_NICKNAME = 40;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 
@@ -29,7 +29,7 @@ const fields = z.object({
     .min(MIN_POT_DIAMETER_CM, `At least ${MIN_POT_DIAMETER_CM} cm`)
     .max(MAX_POT_DIAMETER_CM, `At most ${MAX_POT_DIAMETER_CM} cm`),
   soil: z.enum(SOIL_TYPES, "Pick a soil"),
-  arrivedOn: z.string().regex(ISO_DATE, "Pick a date"),
+  arrivedOn: z.string().refine(isCalendarDate, "Pick a date"),
 });
 
 export type PlantFormResult =
@@ -53,7 +53,7 @@ export function parsePlantForm(raw: Record<string, unknown>, today: string): Pla
   if (!parsed.success) {
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
   }
-  if (typeof raw.arrivedOn === "string" && ISO_DATE.test(raw.arrivedOn) && raw.arrivedOn > today) {
+  if (typeof raw.arrivedOn === "string" && isCalendarDate(raw.arrivedOn) && raw.arrivedOn > today) {
     errors.arrivedOn ??= "The arrival date can't be in the future";
   }
   const species = parsed.success && parsed.data.speciesId !== OTHER_SPECIES ? getSpecies(parsed.data.speciesId) : null;

@@ -21,9 +21,10 @@ async function Accuracy() {
   const [plants, events] = await Promise.all([listPlants(db, ownerId), listCareEventsForOwner(db, ownerId)]);
 
   // Intervals are per plant (a watering of one plant says nothing about another), then pooled.
-  const rows: Array<WateringInterval & { nickname: string }> = plants.flatMap((plant) =>
+  const rows: Array<WateringInterval & { plantId: string; nickname: string }> = plants.flatMap((plant) =>
     wateringIntervals(events.filter((e) => e.plantId === plant.id) as AccuracyEvent[]).map((i) => ({
       ...i,
+      plantId: plant.id,
       nickname: plant.nickname,
     })),
   );
@@ -101,7 +102,7 @@ async function Accuracy() {
             {scored.map((r) => {
               const inRange = r.actualDays >= r.predicted!.earliestDays && r.actualDays <= r.predicted!.latestDays;
               return (
-                <tr key={`${r.nickname}-${r.toOn}`}>
+                <tr key={`${r.plantId}-${r.toOn}`}>
                   <td className="py-2">{r.nickname}</td>
                   <td className="py-2">
                     {r.predicted!.earliestDays}–{r.predicted!.latestDays} days
@@ -132,8 +133,8 @@ export default function AccuracyPage() {
       </Link>
       <h1 className="mt-2 text-2xl font-bold">How accurate is it?</h1>
       <p className="mt-1 mb-5 text-zinc-600">
-        Each time you water, we compare what the app predicted with when the plant really needed water, and with a fixed
-        &ldquo;water every {FIXED_DAYS} days&rdquo; rule.
+        Each time you water, we compare the model&apos;s predicted range (before your care log adjusts it) with how many
+        days you actually waited, and with a fixed &ldquo;water every {FIXED_DAYS} days&rdquo; rule.
       </p>
       <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
         <Accuracy />

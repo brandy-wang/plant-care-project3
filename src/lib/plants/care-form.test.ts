@@ -42,4 +42,11 @@ describe("parseCareForm", () => {
     expect(parseCareForm({ kind: "prune", on: "2026-12-15" }, ctx).ok).toBe(false);
     expect(parseCareForm({ kind: "water", on: "15/12/2026" }, ctx).ok).toBe(false);
   });
+
+  it("rejects a calendar date that doesn't exist as a field error", () => {
+    expect(parseCareForm({ kind: "water", on: "2026-11-31" }, ctx)).toMatchObject({
+      ok: false,
+      errors: { on: expect.any(String) },
+    });
+  });
 });
