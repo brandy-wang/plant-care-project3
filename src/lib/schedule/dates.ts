@@ -24,5 +24,10 @@ export function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
 
 /** The same day `n` months later, clamped to the end of a shorter month (Jan 31 + 1 → Feb 28/29). */
 export function addMonths(iso: IsoDate, n: number): IsoDate {
-  throw new Error(`not implemented: addMonths(${iso}, ${n})`);
+  const start = new Date(toUtcMs(iso));
+  const year = start.getUTCFullYear();
+  const month = start.getUTCMonth() + n;
+  // Day 0 of the following month is the last day of the target month.
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return fromUtcMs(Date.UTC(year, month, Math.min(start.getUTCDate(), lastDay)));
 }
