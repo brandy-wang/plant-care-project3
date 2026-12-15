@@ -33,16 +33,6 @@ const maxCallsArg = process.argv.find((a) => a.startsWith("--max-calls="));
 const MAX_CALLS = maxCallsArg ? Math.max(1, Number(maxCallsArg.split("=")[1]) || 1) : 5;
 // Generous per-call limit so the script measures latency; the app itself gives the whole loop 20 s (ASK_TIMEOUT_MS).
 const CALL_TIMEOUT_MS = 60_000;
-import {
-  ANSWER_SCHEMA,
-  base,
-  CONTEXT,
-  predict,
-  QUESTION,
-  runTool,
-  SYSTEM_INSTRUCTION,
-  TOOLS,
-} from "./smoke-fixture.mjs";
 
 async function main() {
   // Guard the port: it must reproduce the app's own prediction for the sample before we spend a call.
