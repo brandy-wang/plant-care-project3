@@ -87,3 +87,20 @@ describe("calendar date helpers — addMonths", () => {
     );
   });
 });
+
+describe("calendar date helpers — input validation", () => {
+  it.each(["2026-02-30", "2026-13-01", "2026-1-5", "14/12/2026", "2026-12-14T10:00:00Z", "", "not a date"])(
+    "rejects %j with a RangeError naming the format",
+    (bad) => {
+      expect(() => addDays(bad, 1)).toThrow(RangeError);
+      expect(() => addDays(bad, 1)).toThrow(/YYYY-MM-DD/);
+      expect(() => addMonths(bad, 1)).toThrow(/YYYY-MM-DD/);
+      expect(() => daysBetween("2026-12-14", bad)).toThrow(/YYYY-MM-DD/);
+    },
+  );
+
+  it("rejects a non-integer day or month count", () => {
+    expect(() => addDays("2026-12-14", 1.5)).toThrow(RangeError);
+    expect(() => addMonths("2026-12-14", Number.NaN)).toThrow(RangeError);
+  });
+});
