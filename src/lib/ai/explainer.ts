@@ -50,10 +50,21 @@ function parseAnswer(text: string | undefined): PlantAnswer {
   return result.data;
 }
 
-type AskPlantArgs = { question: string; context: PlantContext; client: AiClient; signal: AbortSignal };
+type AskPlantArgs = {
+  question: string;
+  context: PlantContext;
+  client: AiClient;
+  /** Cancels the in-flight request; explainOrFallback passes its timeout signal. */
+  signal?: AbortSignal;
+};
 
 /** Ask Gemini about one plant, letting it call the pure model as tools. Throws on any failure. */
-export async function askPlant({ question, context, client, signal }: AskPlantArgs): Promise<PlantAnswer> {
+export async function askPlant({
+  question,
+  context,
+  client,
+  signal = new AbortController().signal,
+}: AskPlantArgs): Promise<PlantAnswer> {
   const q = QuestionSchema.parse(question);
   const contents: AiContent[] = [
     {

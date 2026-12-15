@@ -145,6 +145,12 @@ describe("askPlant — Gemini answers from the plant's own numbers", () => {
     await expect(ask(client)).rejects.toBeInstanceOf(AiOutputError);
   });
 
+  it("works without a signal (askPlant({ question, context, client }))", async () => {
+    const { client, requests } = fakeClient([textResponse(JSON.stringify(goodAnswer))]);
+    await expect(askPlant({ question: "Why?", context, client })).resolves.toEqual(goodAnswer);
+    expect(requests[0].signal.aborted).toBe(false);
+  });
+
   it("accepts an answer of exactly 900 chars", async () => {
     const long = { ...goodAnswer, answer: "a".repeat(900) };
     const { client } = fakeClient([textResponse(JSON.stringify(long))]);
