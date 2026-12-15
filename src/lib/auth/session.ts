@@ -13,3 +13,9 @@ export async function requireUserId(): Promise<string> {
   if (!userId) redirect("/sign-in");
   return userId;
 }
+
+/** The signed-in user's id, or null. For route handlers, which answer 401 instead of redirecting. */
+export async function currentUserId(): Promise<string | null> {
+  const { userId } = await auth();
+  return userId;
+}
