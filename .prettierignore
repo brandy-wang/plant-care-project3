@@ -1,0 +1,11 @@
+node_modules
+.next
+coverage
+reports
+.stryker-tmp
+drizzle
+docs
+package-lock.json
+*.md
+.mcp.json
+tsconfig.json

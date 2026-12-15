@@ -19,9 +19,13 @@ describe("AC2 — daily light integral from a lux reading", () => {
 
   it("property: is linear in lux", () => {
     fc.assert(
-      fc.property(fc.double({ min: 0, max: 100_000, noNaN: true }), fc.double({ min: 0, max: 24, noNaN: true }), (lux, h) => {
-        expect(dliFromLux(2 * lux, h)).toBeCloseTo(2 * dliFromLux(lux, h), 6);
-      }),
+      fc.property(
+        fc.double({ min: 0, max: 100_000, noNaN: true }),
+        fc.double({ min: 0, max: 24, noNaN: true }),
+        (lux, h) => {
+          expect(dliFromLux(2 * lux, h)).toBeCloseTo(2 * dliFromLux(lux, h), 6);
+        },
+      ),
     );
   });
 });

@@ -36,11 +36,7 @@ export function potVolumeL(potDiameterCm: number): number {
 }
 
 /** Litres the plant may use from a freshly watered pot before it needs watering again. */
-export function potWaterBudgetL(
-  potDiameterCm: number,
-  soil: SoilType,
-  preference: WateringPreference,
-): number {
+export function potWaterBudgetL(potDiameterCm: number, soil: SoilType, preference: WateringPreference): number {
   assertInRange("potDiameterCm", potDiameterCm, MIN_POT_DIAMETER_CM, MAX_POT_DIAMETER_CM);
   return potVolumeL(potDiameterCm) * SOIL_AVAILABLE_WATER_FRACTION[soil] * ALLOWABLE_DEPLETION[preference];
 }
