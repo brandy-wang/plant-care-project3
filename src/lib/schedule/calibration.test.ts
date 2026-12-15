@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { calibrationFactor, type Observation } from "./calibration";
+import { adjustPrediction, calibrationFactor, type Observation } from "./calibration";
 
 const typical = { earliestDays: 9, latestDays: 13 }; // central 11
 const tens = { earliestDays: 8, latestDays: 12 }; // central 10
@@ -103,6 +103,43 @@ describe("AC4 — calibration factor from watering logs", () => {
           expect(calibrationFactor(withEarly)).toBe(calibrationFactor(obs));
         },
       ),
+    );
+  });
+});
+
+describe("AC4 — adjusted watering range", () => {
+  it("leaves the range alone with factor 1", () => {
+    expect(adjustPrediction({ earliestDays: 9, latestDays: 13 }, 1)).toEqual({ earliestDays: 9, latestDays: 13 });
+  });
+
+  it("watering earlier than predicted pulls the range sooner", () => {
+    const factor = calibrationFactor([water(6, typical)]); // 0.5454…
+    expect(adjustPrediction(typical, factor)).toEqual({ earliestDays: 5, latestDays: 7 });
+  });
+
+  it("soil still wet when watering was due pushes the range later", () => {
+    const factor = calibrationFactor([soilWet(12, typical)]); // 1.1818…
+    expect(adjustPrediction(typical, factor)).toEqual({ earliestDays: 11, latestDays: 15 });
+  });
+
+  it("keeps earliest at least 1 and latest at least earliest", () => {
+    expect(adjustPrediction({ earliestDays: 1, latestDays: 1 }, 0.5)).toEqual({ earliestDays: 1, latestDays: 1 });
+    expect(adjustPrediction({ earliestDays: 1, latestDays: 2 }, 0.5)).toEqual({ earliestDays: 1, latestDays: 1 });
+  });
+
+  it("property: whole days, 1 ≤ earliest ≤ latest, and monotone in the factor", () => {
+    const factor = fc.double({ min: 0.5, max: 2, noNaN: true });
+    fc.assert(
+      fc.property(range, factor, factor, (p, f1, f2) => {
+        const [lo, hi] = f1 <= f2 ? [f1, f2] : [f2, f1];
+        const a = adjustPrediction(p, lo);
+        const b = adjustPrediction(p, hi);
+        expect(Number.isInteger(a.earliestDays) && Number.isInteger(a.latestDays)).toBe(true);
+        expect(a.earliestDays).toBeGreaterThanOrEqual(1);
+        expect(a.earliestDays).toBeLessThanOrEqual(a.latestDays);
+        expect(b.earliestDays).toBeGreaterThanOrEqual(a.earliestDays);
+        expect(b.latestDays).toBeGreaterThanOrEqual(a.latestDays);
+      }),
     );
   });
 });

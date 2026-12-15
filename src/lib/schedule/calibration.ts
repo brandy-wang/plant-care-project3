@@ -32,3 +32,8 @@ function observedRatio({ kind, daysSinceLastWatering: days, predicted }: Observa
   // Soil still wet once the window had opened: it needed at least one more day than that.
   return days >= predicted.earliestDays ? [(days + 1) / central] : [];
 }
+
+/** Scale a predicted range by the calibration factor, keeping whole days and 1 ≤ earliest ≤ latest. */
+export function adjustPrediction(prediction: DayRange, factor: number): DayRange {
+  throw new Error(`not implemented: adjustPrediction(${prediction.earliestDays}, ${factor})`);
+}
