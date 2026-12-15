@@ -63,6 +63,9 @@ const SOUTHERN_HEMISPHERE_EQUIVALENT: Readonly<Record<WindowDirection, WindowDir
   NW: "SW",
 };
 
+// Same plausibility bound as dliFromLux: full summer sun is ~100–120k lux.
+const MAX_LUX_READING = 200_000;
+
 // The estimate is shown as ÷2 to ×2 (docs/research/window-dli.md#presenting-uncertainty-to-users).
 const DLI_UNCERTAINTY_FACTOR = 2;
 
@@ -73,6 +76,8 @@ export type WindowLightInput = {
   latitudeDeg: number;
   /** Calendar date `YYYY-MM-DD`; sets the day length. */
   isoDate: string;
+  /** Average daytime lux from a phone meter at leaf height; replaces the table when given. */
+  luxReading?: number;
 };
 
 export type DliEstimate = {
@@ -119,8 +124,15 @@ export function estimateDli(input: WindowLightInput): DliEstimate {
     throw new RangeError(`distance must be one of ${WINDOW_DISTANCES.join(", ")}, got ${input.distance}`);
   }
   const hours = dayLengthHours(input.latitudeDeg, dayOfYear(input.isoDate));
-  const tableDirection = input.latitudeDeg < 0 ? SOUTHERN_HEMISPHERE_EQUIVALENT[input.direction] : input.direction;
-  const lux = FOOT_CANDLES[tableDirection][input.distance] * LUX_PER_FOOT_CANDLE;
+  const source = input.luxReading === undefined ? "window" : "lux";
+  let lux: number;
+  if (input.luxReading === undefined) {
+    const tableDirection = input.latitudeDeg < 0 ? SOUTHERN_HEMISPHERE_EQUIVALENT[input.direction] : input.direction;
+    lux = FOOT_CANDLES[tableDirection][input.distance] * LUX_PER_FOOT_CANDLE;
+  } else {
+    assertInRange("luxReading", input.luxReading, 0, MAX_LUX_READING);
+    lux = input.luxReading;
+  }
   const dli = dliFromLux(lux, hours);
-  return { dli, low: dli / DLI_UNCERTAINTY_FACTOR, high: dli * DLI_UNCERTAINTY_FACTOR, source: "window", hours };
+  return { dli, low: dli / DLI_UNCERTAINTY_FACTOR, high: dli * DLI_UNCERTAINTY_FACTOR, source, hours };
 }
