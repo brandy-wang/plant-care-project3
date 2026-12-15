@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Answer = {
-  source: "gemini" | "built-in";
+  source: "gemini" | "openrouter" | "built-in";
   fallbackReason?: string;
   answer: string;
   numbersUsed: { label: string; value: string }[];
@@ -74,7 +74,9 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
             <p className="mt-3 text-xs text-zinc-600">
               {answer.source === "gemini"
                 ? "Explained by Gemini, which is told to use only the numbers from Plantcast's model."
-                : "Gemini wasn't available, so this is Plantcast's built-in explanation."}
+                : answer.source === "openrouter"
+                  ? "Gemini was busy, so a backup AI model (through OpenRouter) explained this. It is told to use only the numbers from Plantcast's model."
+                  : "The AI explainer wasn't available, so this is Plantcast's built-in explanation."}
             </p>
           </div>
         )}
@@ -118,9 +120,9 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
         </button>
       </form>
       <p className="text-xs text-zinc-600">
-        Your question and this plant&apos;s numbers go to Google&apos;s Gemini, never your name, email or the
-        plant&apos;s nickname, so leave personal details out of the question. On Gemini&apos;s free tier, Google may
-        review prompts.
+        Your question and this plant&apos;s numbers go to Google&apos;s Gemini or, if Gemini is busy, through OpenRouter
+        to a free backup model. Your name, email and the plant&apos;s nickname are never sent, so leave personal details
+        out of the question. On these free tiers, the AI providers may review or keep prompts.
       </p>
     </div>
   );

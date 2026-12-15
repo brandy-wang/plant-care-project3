@@ -19,7 +19,7 @@ const backupClient: AiClient = {
     return { content: { role: "model", parts: [{ text: backupText }] }, functionCalls: [], text: backupText };
   },
 };
-const createOpenRouterClient = vi.fn((_key: string, _model?: string) => backupClient);
+const createOpenRouterClient = vi.fn<(key: string, model?: string) => AiClient>(() => backupClient);
 vi.mock("@/lib/ai/openrouter-client", () => ({ createOpenRouterClient }));
 
 // The signed-in user comes from the Clerk session; here a variable stands in for it.

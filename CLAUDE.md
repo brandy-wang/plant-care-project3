@@ -18,7 +18,8 @@ Owners manage plants; sitters only see today's tasks for shared plants.
 - **Clerk** (`@clerk/nextjs`) for sign-in; roles (owner, plant sitter) and invites are our own tables.
   Next 16 uses `src/proxy.ts` (not `middleware.ts`) for route protection.
 - **Gemini 4 Hydrogen** via `@google/genai`, optional: explains and answers questions using the model functions as
-  tools. It never computes care dates; with no `GEMINI_API_KEY` the app falls back to `src/lib/explain/`.
+  tools. It never computes care dates. If Gemini fails, a free OpenRouter model gets the same request
+  (`src/lib/ai/openrouter-client.ts`, plain fetch); with neither key the app falls back to `src/lib/explain/`.
 - **Validation:** zod at every trust boundary (server actions, route handlers, LLM output).
 - **Testing:** Vitest (node env), fast-check property tests, Stryker mutation testing.
 - Deploy target: Vercel.

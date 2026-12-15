@@ -32,6 +32,7 @@ flowchart LR
   app --> acc[src/lib/accuracy]
   app --> api["/api/plants/ask"] --> ai[src/lib/ai<br/>context, tools, fallback]
   ai -- question + plant numbers --> gemini[(Google Gemini)]
+  ai -. if Gemini fails .-> openrouter[(OpenRouter<br/>free backup model)]
   ai -. tool calls .-> model
   app --> db[src/lib/db<br/>Drizzle]
   db --> neon[(Neon Postgres<br/>production)]
@@ -44,9 +45,11 @@ flowchart LR
   examples, property tests (fast-check) and mutation testing (Stryker).
 - **Every data access is owner-scoped**: the user id comes from the Clerk session on the server, never from the
   client. Form input is validated with zod in server actions (OWASP A01/A03).
-- **Gemini is optional.** It explains with tool calls that run our own model, so its numbers are Plantcast's. With
-  no key, a timeout or an error, the app shows the built-in explanation. Gemini gets the question and the plant's
-  numbers, never the user's name, email or the plant's nickname.
+- **Gemini is optional.** It explains with tool calls that run our own model, so its numbers are Plantcast's. If
+  Gemini fails or is busy (its free tier often returns 503), a free OpenRouter model
+  (`meta/muse-ember-1.1:free`) gets the same request and tools. The whole answer gets 20 s: Gemini at most 10 s,
+  the backup the rest. With no key, a timeout or an error, the app shows the built-in explanation. The providers
+  get the question and the plant's numbers, never the user's name, email or the plant's nickname.
 
 ## Run it locally
 
@@ -54,7 +57,7 @@ Needs Node 22. Without `DATABASE_URL` the app uses a file-backed PGlite database
 
 ```bash
 npm install
-cp .env.example .env.local   # add your Clerk development keys; GEMINI_API_KEY is optional
+cp .env.example .env.local   # add your Clerk development keys; the AI keys are optional
 npm run dev                  # http://localhost:3000
 ```
 
@@ -64,6 +67,7 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up` | in-app sign-in pages |
 | `DATABASE_URL` | Neon in production (unset locally: PGlite) |
 | `GEMINI_API_KEY` | "Ask about this plant" with Gemini (unset: built-in explanation) |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | backup when Gemini fails (optional; model defaults to `meta/muse-ember-1.1:free`) |
 | `E2E_OWNER_EMAIL` | the signed-in E2E test (a Clerk `+clerk_test` user) |
 
 ## Tests and checks
@@ -72,7 +76,7 @@ npm run dev                  # http://localhost:3000
 npm test               # Vitest: unit, property and PGlite integration tests
 npm run coverage       # fails under 70% for src/lib
 npm run mutate         # Stryker mutation testing
-npm run e2e            # Playwright against a production build (in-memory PGlite, no Gemini calls)
+npm run e2e            # Playwright against a production build (in-memory PGlite, no AI calls)
 npm run typecheck && npm run lint && npm run format:check
 npm run secrets        # secretlint (also runs on every commit via husky)
 ```
