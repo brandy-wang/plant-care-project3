@@ -1,0 +1,89 @@
+<!-- /mockup sample for issue #9 (Build the /mockup skill); first draft for #10 (Home screen mockup). Task states are illustrative. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home v1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", Arial, sans-serif; color: #18181b; background: #fff; }
+  main { max-width: 390px; margin: 0 auto; padding: 20px 16px 32px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 24px; margin: 0; }
+  .add { border: 1px solid #18181b; border-radius: 999px; padding: 6px 12px; font-size: 14px; background: #fff; }
+  .sub { color: #71717a; font-size: 13px; margin: 4px 0 16px; }
+
+  .today { border: 1px solid #e4e4e7; border-radius: 16px; padding: 12px 14px; background: #fafafa; }
+  .today h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #52525b; margin: 0 0 8px; }
+  .task { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #e4e4e7; }
+  .task:first-of-type { border-top: 0; }
+  .task .what { flex: 1; font-size: 15px; }
+  .task .when { display: block; font-size: 12px; color: #71717a; }
+  .task .when.late { color: #b91c1c; }
+  .done { border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: #18181b; color: #fff; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .card { position: relative; border: 1px solid #e4e4e7; border-radius: 16px; padding: 12px; min-height: 150px; }
+  .info { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border: 1px solid #a1a1aa; border-radius: 50%; font-size: 12px; color: #52525b; display: grid; place-items: center; }
+  .icon { font-size: 34px; line-height: 1; }
+  .name { font-weight: 600; margin-top: 8px; font-size: 15px; }
+  .species { font-size: 12px; color: #71717a; }
+  .stats { display: flex; gap: 10px; margin-top: 10px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+  .new { border-style: dashed; display: grid; place-items: center; color: #71717a; font-size: 14px; }
+  .legend { margin-top: 14px; font-size: 12px; color: #71717a; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Your plants</h1>
+    <button class="add">+ Add plant</button>
+  </header>
+  <p class="sub">Dates come from your room's light, humidity and pot. Tap ⓘ to see why.</p>
+
+  <section class="today" aria-label="Today's care tasks">
+    <h2>Today · 3 care tasks</h2>
+    <div class="task">
+      <span class="what">💧 Water <b>Planty</b><span class="when late">1 day overdue</span></span>
+      <button class="done">Done</button>
+    </div>
+    <div class="task">
+      <span class="what">🧪 Fertilize <b>Orbi</b><span class="when">due today</span></span>
+      <button class="done">Done</button>
+    </div>
+    <div class="task">
+      <span class="what">🪴 Repot <b>Sid</b><span class="when">due today · [new pot size?]</span></span>
+      <button class="done">Done</button>
+    </div>
+  </section>
+
+  <section class="grid" aria-label="Plants">
+    <article class="card">
+      <span class="info">i</span>
+      <div class="icon">🌿</div>
+      <div class="name">Planty</div>
+      <div class="species">Golden pothos</div>
+      <div class="stats"><span>💧 9–13d</span><span>⛅ E</span></div>
+    </article>
+    <article class="card">
+      <span class="info">i</span>
+      <div class="icon">🍃</div>
+      <div class="name">Orbi</div>
+      <div class="species">Calathea orbifolia</div>
+      <div class="stats"><span>💧 10–14d</span><span>☁️ N</span></div>
+    </article>
+    <article class="card">
+      <span class="info">i</span>
+      <div class="icon">🌵</div>
+      <div class="name">Sid</div>
+      <div class="species">Snake plant</div>
+      <div class="stats"><span>💧 9–13d</span><span>☁️ W</span></div>
+    </article>
+    <article class="card new">+ Add a plant</article>
+  </section>
+
+  <p class="legend">💧 water in · ☀️ bright ⛅ medium ☁️ low light · letter = window direction</p>
+</main>
+</body>
+</html>
