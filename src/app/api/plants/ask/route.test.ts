@@ -9,7 +9,7 @@ const fakeClient: AiClient = {
     return { content: { role: "model", parts: [{ text }] }, functionCalls: [], text };
   },
 };
-const createGeminiClient = vi.fn((_apiKey: string) => fakeClient);
+const createGeminiClient = vi.fn(() => fakeClient);
 vi.mock("@/lib/ai/gemini-client", () => ({ createGeminiClient }));
 
 const { POST } = await import("./route");
