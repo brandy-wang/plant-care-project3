@@ -20,7 +20,7 @@ const MAX_TOOL_ROUNDS = 3;
 // Default budget per run; lower it with --max-calls=N when an approved total is nearly spent.
 const maxCallsArg = process.argv.find((a) => a.startsWith("--max-calls="));
 const MAX_CALLS = maxCallsArg ? Math.max(1, Number(maxCallsArg.split("=")[1]) || 1) : 5;
-// Generous per-call limit so the script measures latency; the app itself gives the whole loop 8 s.
+// Generous per-call limit so the script measures latency; the app itself gives the whole loop 20 s (ASK_TIMEOUT_MS).
 const CALL_TIMEOUT_MS = 60_000;
 const QUESTION = "What if the humidity dropped to 30%? Would I need to water sooner?";
 
