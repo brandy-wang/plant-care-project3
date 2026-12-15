@@ -1,0 +1,172 @@
+# CI for Plantcast (#22).
+#
+# The course grades 8 stages; this repo covers them as follows:
+#   1. Lint (ESLint + Prettier) ........ job `lint` (below)
+#   2. Typecheck (tsc --noEmit) ......... job `typecheck` (below)
+#   3. Unit + integration tests ......... job `test` (Vitest, fails under 70 % for src/lib/**)
+#   4. E2E (Playwright) ................. job `e2e` (below, against a production build)
+#   5. npm audit ........................ job `audit` (below)
+#   6. AI PR review ..................... .github/workflows/claude-review.yml
+#   7. Vercel preview deploy (every PR) . Vercel GitHub integration, not a job here
+#   8. Production deploy (merge to main)  Vercel GitHub integration, not a job here
+# Vercel reports stages 7 and 8 as its own commit statuses once the repo is connected.
+#
+# Security gates: Gitleaks (job `gitleaks`), npm audit (job `audit`), CodeQL SAST
+# (.github/workflows/codeql.yml) and the husky pre-commit secretlint hook.
+#
+# CI never needs a database: without DATABASE_URL the data layer uses in-process PGlite.
+# Secrets used: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY (build, e2e).
+# Without them, those jobs build without Clerk keys and log a notice.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ESLint + Prettier)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+
+  typecheck:
+    name: Typecheck (tsc --noEmit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: Unit + integration tests (Vitest, coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Fails below 70 % lines/statements/functions/branches for src/lib/** (vitest.config.ts).
+      - run: npm run coverage
+      - name: Coverage summary
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        run: |
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const rows = ["lines", "statements", "functions", "branches"].map(
+              (k) => `| ${k} | ${t[k].pct} % | ${t[k].covered} / ${t[k].total} |`,
+            );
+            console.log(
+              ["### Coverage of src/lib/** (gate: 70 %)", "", "| Metric | Covered | Count |", "| --- | --- | --- |", ...rows].join("\n"),
+            );
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+  audit:
+    name: npm audit (high)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+
+  build:
+    name: Build (next build)
+    runs-on: ubuntu-latest
+    env:
+      # `secrets` can't be used in `if:`, so expose whether the keys exist as a string.
+      HAS_CLERK: ${{ secrets.CLERK_SECRET_KEY != '' && secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Load Clerk keys
+        if: env.HAS_CLERK == 'true'
+        env:
+          PK: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          SK: ${{ secrets.CLERK_SECRET_KEY }}
+        run: |
+          echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$PK" >> "$GITHUB_ENV"
+          echo "CLERK_SECRET_KEY=$SK" >> "$GITHUB_ENV"
+      - name: Note missing Clerk keys
+        if: env.HAS_CLERK != 'true'
+        run: echo "::notice::Clerk secrets are not set; building without Clerk keys."
+      - run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_CLERK: ${{ secrets.CLERK_SECRET_KEY != '' && secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Load Clerk keys
+        if: env.HAS_CLERK == 'true'
+        env:
+          PK: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          SK: ${{ secrets.CLERK_SECRET_KEY }}
+        run: |
+          echo "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$PK" >> "$GITHUB_ENV"
+          echo "CLERK_SECRET_KEY=$SK" >> "$GITHUB_ENV"
+      - name: Note missing Clerk keys
+        if: env.HAS_CLERK != 'true'
+        run: echo "::notice::Clerk secrets are not set; running E2E without Clerk keys."
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts builds and starts the production app on :3000.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+  gitleaks:
+    name: Gitleaks (secret scan)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # lets Gitleaks comment on the PR line that leaks a secret
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # v3, not v2: v2 runs on Node 20, which GitHub-hosted runners dropped on 2026-09-16.
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No GITLEAKS_LICENSE: it is only required for organization-owned repos.
