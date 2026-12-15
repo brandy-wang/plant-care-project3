@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { dayLengthHours, dayOfYear } from "./window-light";
+import {
+  dayLengthHours,
+  dayOfYear,
+  DEFAULT_LATITUDE_DEG,
+  estimateDli,
+  FOOT_CANDLES,
+  LUX_PER_FOOT_CANDLE,
+  WINDOW_DIRECTIONS,
+  WINDOW_DISTANCE_LABELS,
+  WINDOW_DISTANCES,
+  type WindowDirection,
+  type WindowDistance,
+} from "./window-light";
 
 const BOSTON_LATITUDE_DEG = 42.4;
 
@@ -58,6 +70,129 @@ describe("AC3 — day length (FAO-56 eqs 24, 25, 34)", () => {
         const h = dayLengthHours(lat, day);
         expect(h).toBeGreaterThanOrEqual(0);
         expect(h).toBeLessThanOrEqual(24);
+      }),
+    );
+  });
+});
+
+describe("AC3 — window direction × distance foot-candle table (docs/research/window-dli.md)", () => {
+  it("has 8 directions and 4 distance bands with UI labels", () => {
+    expect(WINDOW_DIRECTIONS).toEqual(["N", "NE", "E", "SE", "S", "SW", "W", "NW"]);
+    expect(WINDOW_DISTANCES).toEqual(["sill", "near", "mid", "far"]);
+    expect(WINDOW_DISTANCES.map((d) => WINDOW_DISTANCE_LABELS[d])).toEqual([
+      "On the sill",
+      "About 1 m",
+      "2–3 m",
+      "Further away",
+    ]);
+  });
+
+  it("uses the research table's foot-candles exactly", () => {
+    const row = (dir: WindowDirection) => WINDOW_DISTANCES.map((d) => FOOT_CANDLES[dir][d]);
+    expect(row("S")).toEqual([1500, 300, 150, 75]);
+    expect(row("SE")).toEqual([670, 210, 105, 55]);
+    expect(row("SW")).toEqual([670, 210, 105, 55]);
+    expect(row("E")).toEqual([300, 150, 75, 40]);
+    expect(row("W")).toEqual([300, 150, 75, 40]);
+    expect(row("NE")).toEqual([210, 105, 55, 25]);
+    expect(row("NW")).toEqual([210, 105, 55, 25]);
+    expect(row("N")).toEqual([150, 75, 40, 20]);
+    expect(LUX_PER_FOOT_CANDLE).toBe(10.764);
+  });
+
+  it("defaults to the San Francisco Bay Area", () => {
+    expect(DEFAULT_LATITUDE_DEG).toBe(37.4);
+  });
+});
+
+describe("AC3/AC4 — estimateDli from a window, shown as a ½×–2× range", () => {
+  // Unrounded: 1500 fc × 10.764 / 54 × 8.891 h × 3600 / 1e6. The research table prints 9.8, which its own
+  // formula does not reproduce (see the PR); its equinox column (12.9 at 12 h) does.
+  it("Boston south sill on 21 Dec ≈ 9.57 mol/m²/day", () => {
+    const e = estimateDli({
+      direction: "S",
+      distance: "sill",
+      latitudeDeg: BOSTON_LATITUDE_DEG,
+      isoDate: "2026-12-21",
+    });
+    expect(e.dli).toBeCloseTo(9.571, 3);
+    expect(e.hours).toBeCloseTo(8.891, 3);
+    expect(e.source).toBe("window");
+  });
+
+  it("Boston east and west at 1 m at the equinox ≈ 1.3 mol/m²/day", () => {
+    for (const direction of ["E", "W"] as const) {
+      const e = estimateDli({ direction, distance: "near", latitudeDeg: BOSTON_LATITUDE_DEG, isoDate: "2026-03-20" });
+      expect(e.dli).toBeCloseTo(1.3, 1);
+      expect(e.dli).toBeCloseTo(1.2824, 4);
+    }
+  });
+
+  it("reports the range as half to double the estimate", () => {
+    const e = estimateDli({
+      direction: "S",
+      distance: "sill",
+      latitudeDeg: BOSTON_LATITUDE_DEG,
+      isoDate: "2026-12-21",
+    });
+    expect(e.low).toBeCloseTo(e.dli / 2, 10);
+    expect(e.high).toBeCloseTo(e.dli * 2, 10);
+  });
+
+  it("rejects unknown directions or distances", () => {
+    const base = { latitudeDeg: 40, isoDate: "2026-06-21" };
+    expect(() => estimateDli({ ...base, direction: "UP" as WindowDirection, distance: "sill" })).toThrow(/direction/);
+    expect(() => estimateDli({ ...base, direction: "S", distance: "roof" as WindowDistance })).toThrow(/distance/);
+    expect(() => estimateDli({ ...base, direction: "S", distance: "sill", isoDate: "soon" })).toThrow(/isoDate/);
+  });
+
+  const direction = fc.constantFrom(...WINDOW_DIRECTIONS);
+  const distance = fc.constantFrom(...WINDOW_DISTANCES);
+  const latitude = fc.double({ min: -66, max: 66, noNaN: true });
+  const northernLatitude = fc.double({ min: 0, max: 66, noNaN: true });
+  const isoDate = fc
+    .record({ month: fc.integer({ min: 1, max: 12 }), day: fc.integer({ min: 1, max: 28 }) })
+    .map(({ month, day }) => `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+
+  it("property: a south window is never darker than a north one (northern hemisphere)", () => {
+    fc.assert(
+      fc.property(distance, northernLatitude, isoDate, (dist, lat, date) => {
+        const s = estimateDli({ direction: "S", distance: dist, latitudeDeg: lat, isoDate: date });
+        const n = estimateDli({ direction: "N", distance: dist, latitudeDeg: lat, isoDate: date });
+        expect(s.dli).toBeGreaterThanOrEqual(n.dli);
+      }),
+    );
+  });
+
+  it("property: closer to the window is never darker, for every direction", () => {
+    fc.assert(
+      fc.property(direction, latitude, isoDate, (dir, lat, date) => {
+        const dlis = WINDOW_DISTANCES.map(
+          (dist) => estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: date }).dli,
+        );
+        for (let i = 1; i < dlis.length; i++) expect(dlis[i - 1]).toBeGreaterThanOrEqual(dlis[i]);
+      }),
+    );
+  });
+
+  it("property: a longer day is never darker", () => {
+    fc.assert(
+      fc.property(direction, distance, latitude, isoDate, isoDate, (dir, dist, lat, a, b) => {
+        const ea = estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: a });
+        const eb = estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: b });
+        if (ea.hours >= eb.hours) expect(ea.dli).toBeGreaterThanOrEqual(eb.dli);
+        else expect(ea.dli).toBeLessThan(eb.dli);
+      }),
+    );
+  });
+
+  it("property: 0 ≤ low ≤ dli ≤ high", () => {
+    fc.assert(
+      fc.property(direction, distance, latitude, isoDate, (dir, dist, lat, date) => {
+        const e = estimateDli({ direction: dir, distance: dist, latitudeDeg: lat, isoDate: date });
+        expect(e.low).toBeGreaterThanOrEqual(0);
+        expect(e.low).toBeLessThanOrEqual(e.dli);
+        expect(e.dli).toBeLessThanOrEqual(e.high);
       }),
     );
   });
