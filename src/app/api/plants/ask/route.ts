@@ -8,6 +8,10 @@ import { getDb, getPlant, listCareEvents } from "@/lib/db";
 import { askContextFor } from "@/lib/plants/ask-context";
 import type { StoredCareEvent } from "@/lib/plants/plant-status";
 
+// Room for the 20 s Gemini timeout (ASK_TIMEOUT_MS) plus the database reads, so Vercel never cuts the
+// function off before the built-in fallback can answer.
+export const maxDuration = 30;
+
 // The client names one of its plants; it never sends context (that would let it inject arbitrary "plant data").
 const AskBody = z.strictObject({
   question: QuestionSchema,
