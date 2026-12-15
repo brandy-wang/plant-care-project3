@@ -24,12 +24,16 @@ export function computeSchedule(input: ScheduleInput): CareSchedule {
   const from = lastWater ?? arrivedOn;
   const lastFertilize = lastOf(events, "fertilize");
   const lastRepot = lastOf(events, "repot");
+  const opensOn = addDays(from, prediction.earliestDays);
+  // Soil still wet once the window had opened: not before the day after that check.
+  const lastWetCheck = lastOf(
+    events.filter((e) => e.on >= opensOn),
+    "soil_wet",
+  );
+  const earliestOn = lastWetCheck === null ? opensOn : addDays(lastWetCheck, 1);
+  const latestOn = addDays(from, prediction.latestDays);
   return {
-    water: {
-      lastOn: lastWater,
-      earliestOn: addDays(from, prediction.earliestDays),
-      latestOn: addDays(from, prediction.latestDays),
-    },
+    water: { lastOn: lastWater, earliestOn, latestOn: latestOn > earliestOn ? latestOn : earliestOn },
     fertilize: { lastOn: lastFertilize, dueOn: addDays(lastFertilize ?? arrivedOn, fertilizeEveryWeeks * 7) },
     repot: { lastOn: lastRepot, dueOn: addMonths(lastRepot ?? arrivedOn, repotEveryMonths) },
   };
