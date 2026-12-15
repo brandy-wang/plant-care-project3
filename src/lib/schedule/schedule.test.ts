@@ -119,3 +119,22 @@ describe("events outside [arrivedOn, today] are ignored, not thrown", () => {
     expect(s.water.lastOn).toBe("2026-12-14");
   });
 });
+
+describe("input validation — RangeError naming the parameter", () => {
+  it.each<[string, Partial<ScheduleInput>, RegExp]>([
+    ["malformed today", { today: "2026/12/14" }, /today/],
+    ["malformed arrivedOn", { arrivedOn: "2026-11-31" }, /arrivedOn/],
+    ["arrival after today", { arrivedOn: "2026-12-15" }, /arrivedOn/],
+    ["malformed event date", { events: [ev("water", "2026-12-1")] }, /events\[0\]\.on/],
+    ["unknown event kind", { events: [{ kind: "prune" as CareEvent["kind"], on: "2026-12-01" }] }, /events\[0\]\.kind/],
+    ["zero fertilize interval", { fertilizeEveryWeeks: 0 }, /fertilizeEveryWeeks/],
+    ["fractional fertilize interval", { fertilizeEveryWeeks: 1.5 }, /fertilizeEveryWeeks/],
+    ["negative repot interval", { repotEveryMonths: -1 }, /repotEveryMonths/],
+    ["earliest below 1 day", { prediction: { earliestDays: 0, latestDays: 3 } }, /earliestDays/],
+    ["latest before earliest", { prediction: { earliestDays: 5, latestDays: 4 } }, /latestDays/],
+    ["fractional days", { prediction: { earliestDays: 2.5, latestDays: 4 } }, /earliestDays/],
+  ])("rejects %s", (_label, patch, message) => {
+    expect(() => computeSchedule({ ...base, ...patch })).toThrow(RangeError);
+    expect(() => computeSchedule({ ...base, ...patch })).toThrow(message);
+  });
+});

@@ -143,3 +143,22 @@ describe("AC4 — adjusted watering range", () => {
     );
   });
 });
+
+describe("input validation — RangeError naming the parameter", () => {
+  it("rejects negative or non-finite days since watering", () => {
+    expect(() => calibrationFactor([water(-1)])).toThrow(/daysSinceLastWatering/);
+    expect(() => calibrationFactor([water(Number.NaN)])).toThrow(RangeError);
+  });
+
+  it("rejects an impossible predicted range", () => {
+    expect(() => calibrationFactor([water(5, { earliestDays: 0, latestDays: 3 })])).toThrow(/earliestDays/);
+    expect(() => calibrationFactor([water(5, { earliestDays: 6, latestDays: 3 })])).toThrow(/latestDays/);
+    expect(() => adjustPrediction({ earliestDays: 6, latestDays: 3 }, 1)).toThrow(/latestDays/);
+  });
+
+  it("rejects a factor that is not a positive finite number", () => {
+    expect(() => adjustPrediction(typical, 0)).toThrow(/factor/);
+    expect(() => adjustPrediction(typical, Number.NaN)).toThrow(/factor/);
+    expect(() => adjustPrediction(typical, Number.POSITIVE_INFINITY)).toThrow(/factor/);
+  });
+});
