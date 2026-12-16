@@ -120,8 +120,8 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
         </button>
       </form>
       <p className="text-xs text-zinc-600">
-        Your question and this plant&apos;s numbers are sent to Google&apos;s Gemini and, when Gemini can&apos;t answer,
-        also through OpenRouter to a free backup model. Your name, email and the plant&apos;s nickname are never sent,
+        Your question and this plant&apos;s numbers are sent through OpenRouter to a free AI model and, when it
+        can&apos;t answer, also to Google&apos;s Gemini. Your name, email and the plant&apos;s nickname are never sent,
         so leave personal details out of the question. On these free tiers, the AI providers may review, keep or train
         on prompts.
       </p>
