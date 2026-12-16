@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a plant</title>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:#14532d}
+</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<div style="width: 390px; min-height: 1240px; box-sizing: border-box; padding: 16px 16px 28px; font-family: Inter, system-ui, sans-serif; color: #18181b; background: #ffffff; display: flex; flex-direction: column; gap: 18px">
+  <a href="../home/v2.html" style="display: flex; align-items: center; gap: 4px; height: 44px; font-size: 15px; color: #3f3f46">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Cancel</a>
+  <h1 style="margin: 0; font-size: 26px; font-weight: 700">Add a plant</h1>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <label for="species" style="font-size: 14px; font-weight: 600">Species</label>
+    <input id="species" value="Golden pothos" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif">
+    <div style="font-size: 13px; color: #52525b">Care category: <b style="color: #18181b">Tropical foliage</b> · not listed? Choose “Other” and pick a category.</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <label for="nick" style="font-size: 14px; font-weight: 600">Nickname (optional)</label>
+    <input id="nick" value="Planty" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif">
+  </div>
+
+  <fieldset style="border: 0; padding: 0; margin: 0">
+    <legend style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Which way does the window face?</legend>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">N</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">NE</button>
+      <button aria-pressed="true" style="height: 44px; border: 2px solid #14532d; border-radius: 10px; background: #f0fdf4; font: 600 15px Inter, sans-serif; color: #14532d">E</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">SE</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">S</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">SW</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">W</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 15px Inter, sans-serif; color: #18181b">NW</button>
+    </div>
+  </fieldset>
+
+  <fieldset style="border: 0; padding: 0; margin: 0">
+    <legend style="font-size: 14px; font-weight: 600; margin-bottom: 8px">How far from the window?</legend>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 14px Inter, sans-serif; color: #18181b">On the sill</button>
+      <button aria-pressed="true" style="height: 44px; border: 2px solid #14532d; border-radius: 10px; background: #f0fdf4; font: 600 14px Inter, sans-serif; color: #14532d">About 1 m</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 14px Inter, sans-serif; color: #18181b">2–3 m</button>
+      <button style="height: 44px; border: 1px solid #d4d4d8; border-radius: 10px; background: #fff; font: 500 14px Inter, sans-serif; color: #18181b">Further away</button>
+    </div>
+    <button style="margin-top: 8px; height: 44px; width: 100%; border: 1px dashed #a1a1aa; border-radius: 10px; background: #fff; font: 500 14px Inter, sans-serif; color: #3f3f46">Or measure light with your phone (lux)</button>
+  </fieldset>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="pot" style="font-size: 14px; font-weight: 600">Pot size</label>
+      <input id="pot" value="15 cm" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif">
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="soil" style="font-size: 14px; font-weight: 600">Soil</label>
+      <select id="soil" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 10px; font: 15px Inter, sans-serif; background: #fff"><option>Standard mix</option><option>Peat mix</option><option>Cactus mix</option></select>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <label for="arrived" style="font-size: 14px; font-weight: 600">Arrived</label>
+    <input id="arrived" value="Today" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif">
+  </div>
+
+  <section aria-label="Preview" style="border-radius: 16px; background: #f4f7f4; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #3f3f46">Preview</div>
+    <div style="font-size: 18px; font-weight: 700">Water in 9–13 days</div>
+    <div style="font-size: 14px; color: #3f3f46; line-height: 1.45">Medium light (DLI about 5, could be 2.5–10) · Fertilize every 8 weeks · Repot every 2 years</div>
+  </section>
+
+  <a href="../plant-info/v1.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 26px; background: #14532d; color: #ffffff; font-size: 16px; font-weight: 600">Add Planty</a>
+</div>
+</body>
+</html>
