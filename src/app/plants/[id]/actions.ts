@@ -27,6 +27,7 @@ export async function logCare(_prev: FormState, formData: FormData): Promise<For
   const { kind, on, newPotDiameterCm } = parsed.event;
   await recordOwnerCare(db, ownerId, plant.id, kind, on, { newPotDiameterCm });
   revalidatePath(`/plants/${plant.id}`);
+  revalidatePath("/home");
   return { errors: {}, saved: true };
 }
 
@@ -39,6 +40,7 @@ export async function editPlant(_prev: FormState, formData: FormData): Promise<F
   if (!parsed.ok) return { errors: parsed.errors };
   const updated = await updatePlant(await getDb(), ownerId, plantId.data, parsed.plant);
   if (!updated) return { errors: { form: "Unknown plant" } };
+  revalidatePath("/home");
   redirect(`/plants/${updated.id}`);
 }
 
@@ -47,5 +49,6 @@ export async function removePlant(formData: FormData): Promise<void> {
   const ownerId = await requireUserId();
   const plantId = plantIdSchema.safeParse(formData.get("plantId"));
   if (plantId.success) await deletePlant(await getDb(), ownerId, plantId.data);
+  revalidatePath("/home");
   redirect("/home");
 }

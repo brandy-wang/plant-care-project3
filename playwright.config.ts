@@ -1,4 +1,8 @@
+import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Locally the Clerk keys and E2E_OWNER_EMAIL live in .env.local; CI sets them from repo secrets.
+if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 // E2E runs against a production build (`next build && next start`), as in CI (#22).
 // No DATABASE_URL is needed: the data layer falls back to in-process PGlite.
@@ -12,11 +16,17 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "setup", testMatch: /global\.setup\.ts/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+  ],
   webServer: {
     command: "npm run build && npm run start",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Never call Gemini from tests (the app answers with its built-in explanation), and keep test data
+    // in an in-memory PGlite, apart from `npm run dev`.
+    env: { GEMINI_API_KEY: "", PGLITE_DIR: "memory" },
   },
 });
