@@ -41,7 +41,7 @@ test("owner adds a plant, logs a watering, asks about it, then deletes it", asyn
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved. The prediction is updated.")).toBeVisible();
 
-  // Ask: E2E runs without a Gemini key, so the built-in explanation answers.
+  // Ask: E2E runs without AI keys, so the built-in explanation answers.
   await page.goto(`${plantUrl}/ask`);
   await page.getByRole("button", { name: "Why water in that many days?" }).click();
   await expect(page.getByText("Plantcast's built-in explanation")).toBeVisible();
