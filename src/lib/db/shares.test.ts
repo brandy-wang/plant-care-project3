@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { newInviteToken } from "@/lib/sharing/invite-token";
 import { createTestDb, type Db } from "./client";
@@ -107,6 +108,15 @@ describe("AC4 — shares data layer (scoped by the signed-in user)", () => {
       ...dates,
     });
     await revokeShare(db, owner, gone!.id);
+    // PGlite's clock can stamp back-to-back inserts with the same time; pin distinct times.
+    await db
+      .update(shares)
+      .set({ createdAt: new Date("2026-12-01T00:00:00Z") })
+      .where(eq(shares.id, first!.id));
+    await db
+      .update(shares)
+      .set({ createdAt: new Date("2026-12-02T00:00:00Z") })
+      .where(eq(shares.id, second!.id));
     const listed = await listOwnerShares(db, owner);
     expect(listed.map((s) => s.id)).toEqual([second!.id, first!.id]);
     expect(listed[0].plants).toEqual([{ id: plant.id, nickname: "Planty" }]);
