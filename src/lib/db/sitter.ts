@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm";
+import type { NewCareEvent } from "./care-events";
 import type { Db } from "./client";
 import { careEvents, plants, sharePlants, shares, type CareEventRow, type Plant } from "./schema";
 
@@ -37,4 +38,16 @@ export async function listSitterPlants(db: Db, sitterId: string, today: string):
     .where(inArray(careEvents.plantId, [...byPlant.keys()]))
     .orderBy(desc(careEvents.on), desc(careEvents.createdAt));
   return [...byPlant.values()].map((s) => ({ ...s, events: events.filter((e) => e.plantId === s.plant.id) }));
+}
+
+export const SITTER_CARE_KINDS = ["water", "soil_wet", "fertilize"] as const;
+export type SitterCareKind = (typeof SITTER_CARE_KINDS)[number];
+
+export async function logSitterCareEvent(
+  _db: Db,
+  _sitterId: string,
+  _plantId: string,
+  _event: Omit<NewCareEvent, "newPotDiameterCm">,
+): Promise<CareEventRow | null> {
+  throw new Error("not implemented");
 }

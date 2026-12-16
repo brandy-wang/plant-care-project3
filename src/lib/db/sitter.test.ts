@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { newInviteToken } from "@/lib/sharing/invite-token";
-import { logOwnerCareEvent } from "./care-events";
+import { listCareEvents, logOwnerCareEvent } from "./care-events";
 import { createTestDb, type Db } from "./client";
 import { createPlant } from "./plants";
 import type { NewPlant } from "./schema";
 import { acceptShare, createShare, revokeShare } from "./shares";
-import { listSitterPlants } from "./sitter";
+import { listSitterPlants, logSitterCareEvent } from "./sitter";
 
 const OWNER = "user_owner";
 const SAM = "user_sam"; // the sitter
@@ -74,5 +74,26 @@ describe("AC1 — listSitterPlants: only plants on shares active for this sitter
   it("returns nothing for someone with no shares, or for the owner", async () => {
     expect(await listSitterPlants(db, "user_nobody", TODAY)).toEqual([]);
     expect(await listSitterPlants(db, OWNER, TODAY)).toEqual([]);
+  });
+});
+
+describe("AC2 — logSitterCareEvent: only on actively shared plants, as the sitter", () => {
+  it("logs water, soil_wet and fertilize as the sitter", async () => {
+    for (const kind of ["water", "soil_wet", "fertilize"] as const) {
+      const row = await logSitterCareEvent(db, SAM, ids.alsoShared, { kind, on: TODAY });
+      expect(row).toMatchObject({ kind, on: TODAY, actorId: SAM, actorRole: "sitter", plantId: ids.alsoShared });
+    }
+  });
+
+  it("refuses repot, and plants that aren't actively shared with this sitter on that day; writes nothing", async () => {
+    const before = (await listCareEvents(db, OWNER, ids.shared))!.length;
+    expect(await logSitterCareEvent(db, SAM, ids.shared, { kind: "repot" as never, on: TODAY })).toBeNull();
+    for (const name of ["notAccepted", "revoked", "future", "ended", "otherSitter", "private"]) {
+      expect(await logSitterCareEvent(db, SAM, ids[name], { kind: "water", on: TODAY })).toBeNull();
+    }
+    expect(await logSitterCareEvent(db, SAM, ids.alsoShared, { kind: "water", on: "2026-12-21" })).toBeNull();
+    expect(await logSitterCareEvent(db, OWNER, ids.shared, { kind: "water", on: TODAY })).toBeNull();
+    expect(await logSitterCareEvent(db, SAM, "not-a-uuid", { kind: "water", on: TODAY })).toBeNull();
+    expect((await listCareEvents(db, OWNER, ids.shared))!.length).toBe(before);
   });
 });
