@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share with a plant sitter</title>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:#14532d}
+</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 16px 16px 28px; font-family: Inter, system-ui, sans-serif; color: #18181b; background: #ffffff; display: flex; flex-direction: column; gap: 18px">
+  <a href="../home/v2.html" style="display: flex; align-items: center; gap: 4px; height: 44px; font-size: 15px; color: #3f3f46">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Your plants</a>
+  <div>
+    <h1 style="margin: 0; font-size: 26px; font-weight: 700">Share with a plant sitter</h1>
+    <p style="margin: 6px 0 0; font-size: 14px; color: #52525b; line-height: 1.45">Your sitter only sees today's care tasks for the plants you pick, and can log what they did.</p>
+  </div>
+
+  <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px">
+    <legend style="font-size: 14px; font-weight: 600; margin-bottom: 8px">Plants to share</legend>
+    <label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 12px; font-size: 15px"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #14532d">Planty <span style="color: #52525b">· Golden pothos</span></label>
+    <label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 12px; font-size: 15px"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #14532d">Orbi <span style="color: #52525b">· Calathea orbifolia</span></label>
+    <label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid #d4d4d8; border-radius: 12px; font-size: 15px"><input type="checkbox" style="width: 20px; height: 20px; accent-color: #14532d">Sid <span style="color: #52525b">· Snake plant</span></label>
+  </fieldset>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 6px"><label for="from" style="font-size: 14px; font-weight: 600">From</label><input id="from" value="[start date]" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif"></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><label for="to" style="font-size: 14px; font-weight: 600">Until</label><input id="to" value="[end date]" style="height: 44px; border: 1px solid #d4d4d8; border-radius: 12px; padding: 0 12px; font: 15px Inter, sans-serif"></div>
+  </div>
+
+  <section aria-label="Invite link" style="border-radius: 16px; background: #f4f7f4; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600">Invite link</div>
+    <div style="font-size: 14px; font-family: ui-monospace, Menlo, monospace; color: #3f3f46; word-break: break-all">[app url]/invite/[token]</div>
+    <div style="font-size: 13px; color: #52525b">Works once, until the end date. You can stop sharing any time.</div>
+    <a href="../sitter-join/v1.html" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 24px; background: #14532d; color: #ffffff; font-size: 15px; font-weight: 600">Copy invite link</a>
+  </section>
+</div>
+</body>
+</html>
