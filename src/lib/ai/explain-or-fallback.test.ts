@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@google/genai";
 import type { AiClient, AiResponse } from "./ai-client";
-import { ASK_TIMEOUT_MS, builtInAnswer, explainOrFallback, GEMINI_SHARE_MS } from "./explain-or-fallback";
+import {
+  ASK_TIMEOUT_MS,
+  builtInAnswer,
+  explainOrFallback,
+  PRIMARY_SHARE_MS,
+  type Provider,
+} from "./explain-or-fallback";
 import { toPlantContext } from "./plant-context";
 
 const context = toPlantContext({
@@ -20,6 +26,8 @@ const text = (t: string): AiResponse => ({
   text: t,
 });
 const clientFrom = (generate: AiClient["generate"]): AiClient => ({ generate });
+const openRouter = (client: AiClient): Provider => ({ source: "openrouter", client });
+const gemini = (client: AiClient): Provider => ({ source: "gemini", client });
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -60,16 +68,16 @@ describe("builtInAnswer — the deterministic explanation", () => {
 });
 
 describe("explainOrFallback — never throws, always answers", () => {
-  it("returns Gemini's answer on success", async () => {
+  it("returns the primary's answer, labelled with its source", async () => {
     const client = clientFrom(async () => text(JSON.stringify(goodAnswer)));
-    await expect(explainOrFallback({ question: QUESTION, context, client })).resolves.toEqual({
-      source: "gemini",
+    await expect(explainOrFallback({ question: QUESTION, context, primary: openRouter(client) })).resolves.toEqual({
+      source: "openrouter",
       ...goodAnswer,
     });
   });
 
-  it("falls back with no client (no GEMINI_API_KEY)", async () => {
-    await expect(explainOrFallback({ question: QUESTION, context, client: null })).resolves.toEqual({
+  it("falls back with no provider (no AI keys)", async () => {
+    await expect(explainOrFallback({ question: QUESTION, context, primary: null })).resolves.toEqual({
       source: "built-in",
       fallbackReason: "no-key",
       ...builtInAnswer(context),
@@ -80,7 +88,7 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(async () => {
       throw new Error("socket hang up");
     });
-    const r = await explainOrFallback({ question: QUESTION, context, client });
+    const r = await explainOrFallback({ question: QUESTION, context, primary: openRouter(client) });
     expect(r).toMatchObject({ source: "built-in", fallbackReason: "error", answer: builtInAnswer(context).answer });
   });
 
@@ -88,7 +96,9 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(() => {
       throw new Error("boom");
     });
-    await expect(explainOrFallback({ question: QUESTION, context, client })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "error",
     });
@@ -98,7 +108,9 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(async () => {
       throw new ApiError({ message: "Resource exhausted", status: 429 });
     });
-    await expect(explainOrFallback({ question: QUESTION, context, client })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "rate-limited",
     });
@@ -106,21 +118,27 @@ describe("explainOrFallback — never throws, always answers", () => {
 
   it("falls back when the JSON fails zod", async () => {
     const client = clientFrom(async () => text(JSON.stringify({ answer: "", numbersUsed: [] })));
-    await expect(explainOrFallback({ question: QUESTION, context, client })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "invalid-output",
     });
   });
 
-  it("falls back on an invalid question without calling Gemini", async () => {
+  it("falls back on an invalid question without calling the AI", async () => {
     const generate = vi.fn(async () => text(JSON.stringify(goodAnswer)));
-    const r = await explainOrFallback({ question: "x".repeat(301), context, client: clientFrom(generate) });
+    const r = await explainOrFallback({
+      question: "x".repeat(301),
+      context,
+      primary: openRouter(clientFrom(generate)),
+    });
     expect(r).toMatchObject({ source: "built-in", fallbackReason: "invalid-question" });
     expect(generate).not.toHaveBeenCalled();
   });
 
   it(`times out after ${ASK_TIMEOUT_MS} ms, aborts the request, and falls back`, async () => {
-    expect(ASK_TIMEOUT_MS).toBe(20_000);
+    expect(ASK_TIMEOUT_MS).toBe(30_000);
     vi.useFakeTimers();
     let seen: AbortSignal | undefined;
     // A client that ignores the signal and never settles: Promise.race must still end it.
@@ -128,7 +146,7 @@ describe("explainOrFallback — never throws, always answers", () => {
       seen = request.signal;
       return new Promise<AiResponse>(() => {});
     });
-    const pending = explainOrFallback({ question: QUESTION, context, client });
+    const pending = explainOrFallback({ question: QUESTION, context, primary: openRouter(client) });
     await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - 1);
     expect(seen?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -139,8 +157,10 @@ describe("explainOrFallback — never throws, always answers", () => {
   it("clears the timer after a fast answer", async () => {
     vi.useFakeTimers();
     const client = clientFrom(async () => text(JSON.stringify(goodAnswer)));
-    await expect(explainOrFallback({ question: QUESTION, context, client })).resolves.toMatchObject({
-      source: "gemini",
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
+      source: "openrouter",
     });
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -149,7 +169,7 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(async () => {
       throw new Error(`upstream echoed: ${QUESTION}`);
     });
-    await explainOrFallback({ question: QUESTION, context, client });
+    await explainOrFallback({ question: QUESTION, context, primary: openRouter(client) });
     expect(warn).toHaveBeenCalledTimes(1);
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain("error");
@@ -157,10 +177,10 @@ describe("explainOrFallback — never throws, always answers", () => {
   });
 });
 
-describe("explainOrFallback with a backup (OpenRouter) — Gemini first, then the backup, then built-in", () => {
+describe("explainOrFallback with a backup — OpenRouter first, then Gemini, then built-in", () => {
   const busy = () =>
     clientFrom(async () => {
-      throw new ApiError({ message: "This model is currently experiencing high demand", status: 503 });
+      throw Object.assign(new Error("Provider returned error: high demand"), { status: 503 });
     });
   const answering = (answer = goodAnswer) => clientFrom(vi.fn(async () => text(JSON.stringify(answer))));
   const hanging = (onSignal: (s: AbortSignal) => void) =>
@@ -169,74 +189,94 @@ describe("explainOrFallback with a backup (OpenRouter) — Gemini first, then th
       return new Promise<AiResponse>(() => {});
     });
 
-  it("doesn't call the backup when Gemini answers", async () => {
+  it("doesn't call the backup when the primary answers", async () => {
     const backup = answering();
-    const r = await explainOrFallback({ question: QUESTION, context, client: answering(), backup });
-    expect(r).toEqual({ source: "gemini", ...goodAnswer });
+    const r = await explainOrFallback({
+      question: QUESTION,
+      context,
+      primary: openRouter(answering()),
+      backup: gemini(backup),
+    });
+    expect(r).toEqual({ source: "openrouter", ...goodAnswer });
     expect(backup.generate).not.toHaveBeenCalled();
   });
 
-  it("answers with the backup when Gemini is busy", async () => {
+  it("answers with the backup, labelled as the backup, when the primary is busy", async () => {
     const backupAnswer = { answer: "In 6–10 days.", numbersUsed: [{ label: "Range", value: "6–10 days" }] };
-    const r = await explainOrFallback({ question: QUESTION, context, client: busy(), backup: answering(backupAnswer) });
-    expect(r).toEqual({ source: "openrouter", ...backupAnswer });
+    const r = await explainOrFallback({
+      question: QUESTION,
+      context,
+      primary: openRouter(busy()),
+      backup: gemini(answering(backupAnswer)),
+    });
+    expect(r).toEqual({ source: "gemini", ...backupAnswer });
   });
 
-  it("answers with the backup when there is no Gemini key", async () => {
-    const r = await explainOrFallback({ question: QUESTION, context, client: null, backup: answering() });
-    expect(r).toEqual({ source: "openrouter", ...goodAnswer });
+  it("answers with the backup when there is no primary key", async () => {
+    const r = await explainOrFallback({ question: QUESTION, context, primary: null, backup: gemini(answering()) });
+    expect(r).toEqual({ source: "gemini", ...goodAnswer });
   });
 
-  it("answers with the backup when Gemini's JSON is invalid", async () => {
-    const badGemini = clientFrom(async () => text(JSON.stringify({ answer: "", numbersUsed: [] })));
-    const r = await explainOrFallback({ question: QUESTION, context, client: badGemini, backup: answering() });
-    expect(r).toEqual({ source: "openrouter", ...goodAnswer });
+  it("answers with the backup when the primary's JSON is invalid", async () => {
+    const bad = clientFrom(async () => text(JSON.stringify({ answer: "", numbersUsed: [] })));
+    const r = await explainOrFallback({
+      question: QUESTION,
+      context,
+      primary: openRouter(bad),
+      backup: gemini(answering()),
+    });
+    expect(r).toEqual({ source: "gemini", ...goodAnswer });
   });
 
   it("falls back to built-in with the backup's reason when both fail", async () => {
     const backup = clientFrom(async () => {
-      throw Object.assign(new Error("Provider returned error"), { status: 429 });
+      throw new ApiError({ message: "Resource exhausted", status: 429 });
     });
-    const r = await explainOrFallback({ question: QUESTION, context, client: busy(), backup });
+    const r = await explainOrFallback({
+      question: QUESTION,
+      context,
+      primary: openRouter(busy()),
+      backup: gemini(backup),
+    });
     expect(r).toMatchObject({ source: "built-in", fallbackReason: "rate-limited" });
   });
 
   it("falls back with no-key when neither key is set", async () => {
-    const r = await explainOrFallback({ question: QUESTION, context, client: null, backup: null });
+    const r = await explainOrFallback({ question: QUESTION, context, primary: null, backup: null });
     expect(r).toMatchObject({ source: "built-in", fallbackReason: "no-key" });
   });
 
-  it(`gives Gemini ${GEMINI_SHARE_MS} ms, the backup the rest, and stops at ${ASK_TIMEOUT_MS} ms in all`, async () => {
-    expect(GEMINI_SHARE_MS).toBe(10_000);
+  it(`gives the primary ${PRIMARY_SHARE_MS} ms, the backup the rest, and stops at ${ASK_TIMEOUT_MS} ms in all`, async () => {
+    expect(PRIMARY_SHARE_MS).toBe(20_000);
     vi.useFakeTimers();
-    let geminiSignal: AbortSignal | undefined;
+    let primarySignal: AbortSignal | undefined;
     let backupSignal: AbortSignal | undefined;
     const pending = explainOrFallback({
       question: QUESTION,
       context,
-      client: hanging((s) => (geminiSignal = s)),
-      backup: hanging((s) => (backupSignal = s)),
+      primary: openRouter(hanging((s) => (primarySignal = s))),
+      backup: gemini(hanging((s) => (backupSignal = s))),
     });
-    await vi.advanceTimersByTimeAsync(GEMINI_SHARE_MS - 1);
+    await vi.advanceTimersByTimeAsync(PRIMARY_SHARE_MS - 1);
     expect(backupSignal).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
-    expect(geminiSignal?.aborted).toBe(true);
+    expect(primarySignal?.aborted).toBe(true);
     expect(backupSignal?.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - GEMINI_SHARE_MS - 1);
+    await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - PRIMARY_SHARE_MS - 1);
     expect(backupSignal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     await expect(pending).resolves.toMatchObject({ source: "built-in", fallbackReason: "timeout" });
     expect(backupSignal?.aborted).toBe(true);
   });
 
-  it("gives the backup all the time Gemini didn't use", async () => {
+  it("gives the backup all the time the primary didn't use", async () => {
     vi.useFakeTimers();
     let backupSignal: AbortSignal | undefined;
     const pending = explainOrFallback({
       question: QUESTION,
       context,
-      client: busy(),
-      backup: hanging((s) => (backupSignal = s)),
+      primary: openRouter(busy()),
+      backup: gemini(hanging((s) => (backupSignal = s))),
     });
     await vi.advanceTimersByTimeAsync(ASK_TIMEOUT_MS - 1);
     expect(backupSignal?.aborted).toBe(false);
@@ -248,9 +288,9 @@ describe("explainOrFallback with a backup (OpenRouter) — Gemini first, then th
     const backup = clientFrom(async () => {
       throw new Error(`upstream echoed: ${QUESTION}`);
     });
-    await explainOrFallback({ question: QUESTION, context, client: busy(), backup });
+    await explainOrFallback({ question: QUESTION, context, primary: openRouter(busy()), backup: gemini(backup) });
     const logged = JSON.stringify(warn.mock.calls);
-    expect(logged).toContain("gemini");
+    expect(logged).toContain("openrouter");
     expect(logged).not.toContain(QUESTION);
     expect(logged).not.toContain("high demand");
   });

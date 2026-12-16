@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe("POST /api/plants/ask", () => {
-  it("answers with the built-in explanation when GEMINI_API_KEY is not set", async () => {
+  it("answers with the built-in explanation when neither AI key is set", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     const res = await post({ question: "Why so soon?", plantId: plant.id });
     expect(res.status).toBe(200);
@@ -117,17 +117,24 @@ describe("POST /api/plants/ask", () => {
     expect(createOpenRouterClient).toHaveBeenCalledWith("or-test-key-not-real", "z-ai/glm-5.3:free");
   });
 
-  it("tries Gemini first and answers with the backup when Gemini fails", async () => {
+  it("tries OpenRouter first and answers with Gemini when OpenRouter fails", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key-not-real");
     vi.stubEnv("OPENROUTER_API_KEY", "or-test-key-not-real");
-    createGeminiClient.mockReturnValueOnce({
+    createOpenRouterClient.mockReturnValueOnce({
       generate: async () => {
-        throw Object.assign(new Error("high demand"), { status: 503 });
+        throw Object.assign(new Error("Provider returned error"), { status: 503 });
       },
     });
     const res = await post({ question: "Why so soon?", plantId: (await freshPlant()).id });
+    expect(await res.json()).toMatchObject({ source: "gemini", answer: "In 9–13 days." });
+    expect(createOpenRouterClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers with OpenRouter when both keys are set and it succeeds", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key-not-real");
+    vi.stubEnv("OPENROUTER_API_KEY", "or-test-key-not-real");
+    const res = await post({ question: "Why so soon?", plantId: (await freshPlant()).id });
     expect(await res.json()).toMatchObject({ source: "openrouter", answer: "In 6–10 days." });
-    expect(createGeminiClient).toHaveBeenCalledTimes(1);
   });
 
   it("returns 401 when signed out", async () => {
