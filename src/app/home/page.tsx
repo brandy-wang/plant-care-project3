@@ -134,6 +134,9 @@ async function OwnerHome() {
       >
         Share plants with a sitter
       </Link>
+      <Link href="/accuracy" className="mt-3 flex h-11 items-center justify-center text-green-900 underline">
+        How accurate are the predictions?
+      </Link>
     </>
   );
 }
