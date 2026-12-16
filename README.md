@@ -4,7 +4,7 @@ Plantcast predicts when each houseplant needs water from room humidity (VPD), li
 published plant science. It always gives a **range** and explains **why**, with the numbers. Your care log tunes
 the prediction, and an accuracy page checks it against a fixed "every 7 days" rule. See [docs/PRD.md](docs/PRD.md).
 
-**Production:** _(Vercel URL, added when deployed)_ · CS 6983 Project 3 · Chenxi Liu and Jianing (Brandy) Wang
+**Production:** https://plant-care-project3.vercel.app · CS 6983 Project 3 · Chenxi Liu and Jianing (Brandy) Wang
 
 ## What it does
 
