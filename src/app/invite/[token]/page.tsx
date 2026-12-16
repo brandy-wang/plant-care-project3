@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -8,6 +9,9 @@ import { todayIn } from "@/lib/plants/today";
 import { checkInvite } from "@/lib/sharing/invite-check";
 import { hashInviteToken } from "@/lib/sharing/invite-token";
 import { acceptInvite } from "./actions";
+
+// Invite pages carry a secret in the URL: keep them out of search engines.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -53,11 +57,13 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
   const count = share.plants.length;
   const when = `from ${shortDate(share.startsOn)} until ${shortDate(share.endsOn)}`;
   const back = encodeURIComponent(`/invite/${token}`);
+  // userId !== null matters: an unaccepted share has sitterId null, and so does a signed-out visitor.
+  const isSitter = userId !== null && share.sitterId === userId;
 
   return (
     <>
       <h1 className="mt-6 text-2xl leading-tight font-bold">
-        {share.sitterId === userId
+        {isSitter
           ? `You're looking after ${count} plant${count === 1 ? "" : "s"}`
           : `You're invited to look after ${count} plant${count === 1 ? "" : "s"}`}
       </h1>
@@ -65,7 +71,7 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
         {plantNames}, {when}. You&apos;ll see only what they need each day.
       </p>
 
-      {share.sitterId === userId ? (
+      {isSitter ? (
         <p className="mt-6 rounded-2xl bg-[#f4f7f4] p-4">
           You&apos;ve joined. Your daily tasks will show up here soon.
         </p>

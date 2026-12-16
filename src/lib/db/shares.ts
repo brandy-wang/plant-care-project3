@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or } from "drizzle-orm";
 import { checkInvite, type InviteCheck } from "@/lib/sharing/invite-check";
 import type { Db } from "./client";
 import { isUuid } from "./ids";
@@ -71,6 +71,7 @@ export async function acceptShare(db: Db, sitterId: string, tokenHash: string, t
       and(
         eq(shares.id, share!.id),
         isNull(shares.revokedAt),
+        gte(shares.endsOn, today),
         or(isNull(shares.sitterId), eq(shares.sitterId, sitterId)),
       ),
     )
