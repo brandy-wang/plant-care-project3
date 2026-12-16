@@ -30,16 +30,37 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p className="mt-1 text-sm text-red-700">{message}</p> : null;
 }
 
-export function AddPlantForm({ today }: { today: string }) {
-  const [state, formAction, pending] = useActionState<AddPlantState, FormData>(addPlant, { errors: {} });
-  const [speciesId, setSpeciesId] = useState("golden-pothos");
-  const [categoryId, setCategoryId] = useState("");
-  const [direction, setDirection] = useState("E");
-  const [distance, setDistance] = useState("near");
-  const [lux, setLux] = useState("");
-  const [pot, setPot] = useState("15");
-  const [soil, setSoil] = useState("standard");
-  const [showLux, setShowLux] = useState(false);
+export type PlantFormInitial = {
+  plantId: string;
+  speciesId: string | null;
+  categoryId: string;
+  nickname: string;
+  windowDirection: string | null;
+  windowDistance: string | null;
+  luxReading: number | null;
+  potDiameterCm: number;
+  soil: string;
+  arrivedOn: string;
+};
+
+type PlantFormProps = {
+  today: string;
+  /** Editing an existing plant: its current values; the action receives `plantId` as a hidden field. */
+  initial?: PlantFormInitial;
+  action?: (prev: AddPlantState, formData: FormData) => Promise<AddPlantState>;
+  submitLabel?: string;
+};
+
+export function AddPlantForm({ today, initial, action = addPlant, submitLabel = "Add plant" }: PlantFormProps) {
+  const [state, formAction, pending] = useActionState<AddPlantState, FormData>(action, { errors: {} });
+  const [speciesId, setSpeciesId] = useState(initial ? (initial.speciesId ?? OTHER_SPECIES) : "golden-pothos");
+  const [categoryId, setCategoryId] = useState(initial?.speciesId ? "" : (initial?.categoryId ?? ""));
+  const [direction, setDirection] = useState(initial?.windowDirection ?? "E");
+  const [distance, setDistance] = useState(initial?.windowDistance ?? "near");
+  const [lux, setLux] = useState(initial?.luxReading == null ? "" : String(initial.luxReading));
+  const [pot, setPot] = useState(String(initial?.potDiameterCm ?? 15));
+  const [soil, setSoil] = useState(initial?.soil ?? "standard");
+  const [showLux, setShowLux] = useState(initial?.luxReading != null);
   const species = speciesId === OTHER_SPECIES ? undefined : getSpecies(speciesId);
   const effectiveCategory = species?.categoryId ?? (categoryId || undefined);
 
@@ -72,6 +93,7 @@ export function AddPlantForm({ today }: { today: string }) {
   const e = state.errors;
   return (
     <form action={formAction} className="space-y-6">
+      {initial && <input type="hidden" name="plantId" value={initial.plantId} />}
       <div>
         <label htmlFor="speciesId" className="mb-1 block font-semibold">
           Species
@@ -132,6 +154,7 @@ export function AddPlantForm({ today }: { today: string }) {
           id="nickname"
           name="nickname"
           maxLength={40}
+          defaultValue={initial?.nickname}
           placeholder={species?.commonName ?? "My plant"}
           className={inputClass}
         />
@@ -236,7 +259,14 @@ export function AddPlantForm({ today }: { today: string }) {
         <label htmlFor="arrivedOn" className="mb-1 block font-semibold">
           Arrived
         </label>
-        <input id="arrivedOn" name="arrivedOn" type="date" defaultValue={today} max={today} className={inputClass} />
+        <input
+          id="arrivedOn"
+          name="arrivedOn"
+          type="date"
+          defaultValue={initial?.arrivedOn ?? today}
+          max={today}
+          className={inputClass}
+        />
         <FieldError message={e.arrivedOn} />
       </div>
 
@@ -272,7 +302,7 @@ export function AddPlantForm({ today }: { today: string }) {
           disabled={pending}
           className="h-13 flex-[2] rounded-full bg-green-900 font-semibold text-white disabled:opacity-60"
         >
-          {pending ? "Adding…" : "Add plant"}
+          {pending ? "Saving…" : submitLabel}
         </button>
       </div>
     </form>
