@@ -1,0 +1,457 @@
+{
+  "id": "18a764c5-0eec-4f2d-9adf-87543e1ccae6",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.care_events": {
+      "name": "care_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "on": {
+          "name": "on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_role": {
+          "name": "actor_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_pot_diameter_cm": {
+          "name": "new_pot_diameter_cm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "predicted_earliest_days": {
+          "name": "predicted_earliest_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "predicted_latest_days": {
+          "name": "predicted_latest_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "care_events_plant_idx": {
+          "name": "care_events_plant_idx",
+          "columns": [
+            {
+              "expression": "plant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "care_events_plant_id_plants_id_fk": {
+          "name": "care_events_plant_id_plants_id_fk",
+          "tableFrom": "care_events",
+          "tableTo": "plants",
+          "columnsFrom": [
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "care_events_kind_check": {
+          "name": "care_events_kind_check",
+          "value": "\"care_events\".\"kind\" in ('water', 'soil_wet', 'fertilize', 'repot')"
+        },
+        "care_events_role_check": {
+          "name": "care_events_role_check",
+          "value": "\"care_events\".\"actor_role\" in ('owner', 'sitter')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.plants": {
+      "name": "plants",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nickname": {
+          "name": "nickname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "species_id": {
+          "name": "species_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_direction": {
+          "name": "window_direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "window_distance": {
+          "name": "window_distance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lux_reading": {
+          "name": "lux_reading",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pot_diameter_cm": {
+          "name": "pot_diameter_cm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "soil": {
+          "name": "soil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temp_c": {
+          "name": "temp_c",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 21
+        },
+        "rh_pct": {
+          "name": "rh_pct",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 45
+        },
+        "latitude_deg": {
+          "name": "latitude_deg",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 37.4
+        },
+        "arrived_on": {
+          "name": "arrived_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "plants_owner_idx": {
+          "name": "plants_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "plants_soil_check": {
+          "name": "plants_soil_check",
+          "value": "\"plants\".\"soil\" in ('peat', 'standard', 'chunky', 'cactus')"
+        },
+        "plants_window_direction_check": {
+          "name": "plants_window_direction_check",
+          "value": "\"plants\".\"window_direction\" is null or \"plants\".\"window_direction\" in ('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')"
+        },
+        "plants_window_distance_check": {
+          "name": "plants_window_distance_check",
+          "value": "\"plants\".\"window_distance\" is null or \"plants\".\"window_distance\" in ('sill', 'near', 'mid', 'far')"
+        },
+        "plants_pot_check": {
+          "name": "plants_pot_check",
+          "value": "\"plants\".\"pot_diameter_cm\" between 5 and 60"
+        },
+        "plants_lux_check": {
+          "name": "plants_lux_check",
+          "value": "\"plants\".\"lux_reading\" is null or \"plants\".\"lux_reading\" between 0 and 200000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.share_plants": {
+      "name": "share_plants",
+      "schema": "",
+      "columns": {
+        "share_id": {
+          "name": "share_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "share_plants_share_id_shares_id_fk": {
+          "name": "share_plants_share_id_shares_id_fk",
+          "tableFrom": "share_plants",
+          "tableTo": "shares",
+          "columnsFrom": [
+            "share_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "share_plants_plant_id_plants_id_fk": {
+          "name": "share_plants_plant_id_plants_id_fk",
+          "tableFrom": "share_plants",
+          "tableTo": "plants",
+          "columnsFrom": [
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "share_plants_share_id_plant_id_pk": {
+          "name": "share_plants_share_id_plant_id_pk",
+          "columns": [
+            "share_id",
+            "plant_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.shares": {
+      "name": "shares",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sitter_id": {
+          "name": "sitter_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "shares_owner_idx": {
+          "name": "shares_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shares_sitter_idx": {
+          "name": "shares_sitter_idx",
+          "columns": [
+            {
+              "expression": "sitter_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "shares_token_hash_unique": {
+          "name": "shares_token_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "shares_dates_check": {
+          "name": "shares_dates_check",
+          "value": "\"shares\".\"ends_on\" >= \"shares\".\"starts_on\""
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
