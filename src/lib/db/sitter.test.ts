@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { newInviteToken } from "@/lib/sharing/invite-token";
 import { listCareEvents, logOwnerCareEvent } from "./care-events";
 import { createTestDb, type Db } from "./client";
-import { createPlant } from "./plants";
+import { createPlant, deletePlant, getPlant, updatePlant } from "./plants";
 import type { NewPlant } from "./schema";
 import { acceptShare, createShare, revokeShare } from "./shares";
 import { listSitterPlants, logSitterCareEvent } from "./sitter";
@@ -95,5 +95,17 @@ describe("AC2 — logSitterCareEvent: only on actively shared plants, as the sit
     expect(await logSitterCareEvent(db, OWNER, ids.shared, { kind: "water", on: TODAY })).toBeNull();
     expect(await logSitterCareEvent(db, SAM, "not-a-uuid", { kind: "water", on: TODAY })).toBeNull();
     expect((await listCareEvents(db, OWNER, ids.shared))!.length).toBe(before);
+  });
+});
+
+describe("AC4 — a sitter can't use the owner functions on a shared plant", () => {
+  it("can't open, edit, delete, read the log of, or log owner care on a plant shared with them", async () => {
+    expect(await getPlant(db, SAM, ids.shared)).toBeNull();
+    expect(await updatePlant(db, SAM, ids.shared, { nickname: "mine now" })).toBeNull();
+    expect(await deletePlant(db, SAM, ids.shared)).toBe(false);
+    expect(await listCareEvents(db, SAM, ids.shared)).toBeNull();
+    expect(await logOwnerCareEvent(db, SAM, ids.shared, { kind: "repot", on: TODAY, newPotDiameterCm: 30 })).toBeNull();
+    const plant = await getPlant(db, OWNER, ids.shared);
+    expect(plant).toMatchObject({ nickname: "shared", potDiameterCm: 15 });
   });
 });
