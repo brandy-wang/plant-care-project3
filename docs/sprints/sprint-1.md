@@ -46,16 +46,43 @@ Split so that worktrees and PRs don't collide.
   all morning; a smoke test showed a free OpenRouter model answering correctly.
 
 ## Standups
-Async comments on [#17](https://github.com/brandy-wang/plant-care-project3/issues/17), scheduled at 08:00, 10:30 and 13:00.
+Async comments on [#17](https://github.com/brandy-wang/plant-care-project3/issues/17), scheduled at 08:00, 10:30 and 13:00. Chenxi's three (kickoff, 08:00, 10:30) were posted late, on 2026-12-15.
 
 ## Retrospective
-_To be written by Chenxi and Brandy._
 
-### What went well
+### Chenxi
 
-### What didn't
+**What went well**
+- Initial planning paid off. The planning map (#3), five research tickets and issues with acceptance criteria
+  were done before any code, so the overnight build had clear specs to work from.
+- The `/mockup` skill (#20) gave us all 9 screens early. Splitting the work and building each screen was much
+  faster with a picture to match.
+- The reviewer sub-agents caught real bugs: calibration didn't converge, "soil still wet" could pull the date
+  sooner, a double-tapped Done logged twice, and impossible dates crashed the DB. Each was fixed test-first.
+- #25 and #26 were built in parallel worktrees without stepping on each other.
 
-### What we'll change in Sprint 2
+**What didn't**
+- Two TDD slips in #43: one red test had a wrong expected value (`628e69b`, fixed in `616144b`), and one
+  property test only started running after the green commit (`46cb2a5`, `bcba2a7`, `edeae30`). They stay in
+  the history as they happened.
+- Gemini's free tier returned 503 all morning, so the AI feature couldn't be shown working until the
+  OpenRouter backup (#53).
+- Brandy was blocked on the Clerk keys, which I should have handed over Monday night.
+- One overnight push produced 16 stacked PRs, more than one morning of human review.
+- Standups weren't posted on schedule.
+
+**What I'll change in Sprint 2**
+- Unblock Brandy first: keys, then the deploy.
+- Read the core code before merging, and merge bottom-up.
+- Post standups on time.
+
+### Brandy
+
+**What went well**
+
+**What didn't**
+
+**What she'll change in Sprint 2**
 
 ---
-_Planning section drafted by Claude Code from the plan on #17 and the milestone; edited by: ___._
+_Planning section and Chenxi's retro drafted by Claude Code from the plan on #17, the milestone and Chenxi's notes; edited by: ___._

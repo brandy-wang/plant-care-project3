@@ -43,13 +43,39 @@ Merge both lanes, ship the sitter role, and have the production deploy and all 8
 Async comments on [#17](https://github.com/brandy-wang/plant-care-project3/issues/17), scheduled at 13:00, 15:30 and 18:00.
 
 ## Retrospective
-_To be written by Chenxi and Brandy at the freeze (19:00–20:00)._
 
-### What went well
+### Chenxi
+_Drafted at 18:30; update at the freeze._
 
-### What didn't
+**What went well**
+- Lane A merged in under an hour: #20 and #38–#53, with 333 unit tests, typecheck, lint, build and E2E 5/5
+  passing on `main`.
+- The OpenRouter backup made Ask work while Gemini's free tier was overloaded.
+- A rubric check before the freeze found gaps while there was still time to fix them: PR disclosures, sprint
+  docs and standups.
+- Mutation testing: Stryker scored 94.9% on the model, and coverage is 95.9%.
 
-### What we'd change next time
+**What didn't**
+- #39 and #40 were merged in the GitHub UI into their stacked base branches, not `main`. The code still reached
+  `main` through #44, but their issues had to be closed by hand.
+- GitHub reported false conflicts on #49 and #51 because the stacked branches had been merged into each other
+  several times.
+- E2E, the AI PR review and the Vercel deploys are still red in CI, waiting on secrets and the platform.
+- Little cross-review: almost all review on lane A came from sub-agents, not from Brandy.
+- Lane A was mostly AI-generated, which makes the commit balance between us lopsided.
+
+**What I'd change next time**
+- Set up the platform, secrets and deploy on night 0, before any feature work.
+- Keep stacks shallow, or retarget each PR to `main` before merging it.
+- Generate only as much code as one of us can review in a sitting, and review each other's PRs as they land.
+
+### Brandy
+
+**What went well**
+
+**What didn't**
+
+**What she'd change next time**
 
 ---
-_Planning section drafted by Claude Code from the plan on #17 and the milestone; edited by: ___._
+_Planning section and Chenxi's retro drafted by Claude Code from the plan on #17, the milestone and Chenxi's notes; edited by: ___._
