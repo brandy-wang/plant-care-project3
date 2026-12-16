@@ -8,6 +8,7 @@ import { getSpecies } from "@/lib/catalog/species";
 import { getDb, listSitterPlants, type Plant } from "@/lib/db";
 import { plantStatus, type StoredCareEvent } from "@/lib/plants/plant-status";
 import { todayIn } from "@/lib/plants/today";
+import { sitterDay } from "@/lib/sharing/sitter-tasks";
 import { logSitterTask } from "./actions";
 
 const DIRECTION = {
@@ -72,27 +73,32 @@ async function SitterToday() {
     );
   }
 
-  const rows = shared.map(({ plant, events, endsOn }) => {
-    const status = plantStatus(
-      { ...plant, addedOn: todayIn(undefined, plant.createdAt) },
-      events as StoredCareEvent[],
-      today,
-    );
-    const checkedWetToday = events.some((e) => e.kind === "soil_wet" && e.on === today);
-    // Sitters water and fertilize; repotting is the owner's job. "Soil still wet" today settles the watering.
-    const tasks = status.tasks.filter((t) => t.kind === "fertilize" || (t.kind === "water" && !checkedWetToday));
-    return { plant, endsOn, status, tasks };
-  });
-  const until = rows.reduce((max, r) => (r.endsOn > max ? r.endsOn : max), rows[0].endsOn);
-  const tasks = rows.flatMap((r) => r.tasks.map((task) => ({ ...r, task })));
-  const next = rows
-    .filter((r) => !r.tasks.some((t) => t.kind === "water"))
-    .sort((a, b) => a.status.waterIn.fromDays - b.status.waterIn.fromDays)[0];
+  const byId = new Map(shared.map((s) => [s.plant.id, s.plant]));
+  const day = sitterDay(
+    shared.map(({ plant, events, endsOn }) => {
+      const status = plantStatus(
+        { ...plant, addedOn: todayIn(undefined, plant.createdAt) },
+        events as StoredCareEvent[],
+        today,
+      );
+      return {
+        id: plant.id,
+        endsOn,
+        tasks: status.tasks,
+        waterFromDays: status.waterIn.fromDays,
+        soilWetToday: events.some((e) => e.kind === "soil_wet" && e.on === today),
+      };
+    }),
+    today,
+  );
+  const until = shared.reduce((max, s) => (s.endsOn > max ? s.endsOn : max), shared[0].endsOn);
+  const tasks = day.tasks.map(({ id, task }) => ({ plant: byId.get(id)!, task }));
+  const next = day.next && { plant: byId.get(day.next.id)!, inDays: day.next.inDays };
 
   return (
     <>
       <p className="text-sm text-zinc-600">
-        Looking after {rows.length} plant{rows.length === 1 ? "" : "s"} until {shortDate(until)}
+        Looking after {shared.length} plant{shared.length === 1 ? "" : "s"} until {shortDate(until)}
       </p>
       <h1 className="text-2xl font-bold">Today</h1>
       <ul className="mt-4 space-y-4">
@@ -122,10 +128,7 @@ async function SitterToday() {
       </ul>
       <p className="mt-4 rounded-2xl bg-[#f4f7f4] p-4 text-sm">
         {tasks.length === 0 ? "Nothing to do today." : "Nothing else today."}
-        {next &&
-          ` Next: water ${next.plant.nickname} ${
-            next.status.waterIn.fromDays <= 1 ? "tomorrow" : `in ${next.status.waterIn.fromDays} days`
-          }.`}
+        {next && ` Next: water ${next.plant.nickname} ${next.inDays === 1 ? "tomorrow" : `in ${next.inDays} days`}.`}
       </p>
       <p className="mt-10 text-center text-sm text-zinc-500">What you log helps the app learn each plant.</p>
     </>
