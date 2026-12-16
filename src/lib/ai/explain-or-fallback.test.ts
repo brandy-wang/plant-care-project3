@@ -96,7 +96,9 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(() => {
       throw new Error("boom");
     });
-    await expect(explainOrFallback({ question: QUESTION, context, primary: openRouter(client) })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "error",
     });
@@ -106,7 +108,9 @@ describe("explainOrFallback — never throws, always answers", () => {
     const client = clientFrom(async () => {
       throw new ApiError({ message: "Resource exhausted", status: 429 });
     });
-    await expect(explainOrFallback({ question: QUESTION, context, primary: openRouter(client) })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "rate-limited",
     });
@@ -114,7 +118,9 @@ describe("explainOrFallback — never throws, always answers", () => {
 
   it("falls back when the JSON fails zod", async () => {
     const client = clientFrom(async () => text(JSON.stringify({ answer: "", numbersUsed: [] })));
-    await expect(explainOrFallback({ question: QUESTION, context, primary: openRouter(client) })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "built-in",
       fallbackReason: "invalid-output",
     });
@@ -122,7 +128,11 @@ describe("explainOrFallback — never throws, always answers", () => {
 
   it("falls back on an invalid question without calling the AI", async () => {
     const generate = vi.fn(async () => text(JSON.stringify(goodAnswer)));
-    const r = await explainOrFallback({ question: "x".repeat(301), context, primary: openRouter(clientFrom(generate)) });
+    const r = await explainOrFallback({
+      question: "x".repeat(301),
+      context,
+      primary: openRouter(clientFrom(generate)),
+    });
     expect(r).toMatchObject({ source: "built-in", fallbackReason: "invalid-question" });
     expect(generate).not.toHaveBeenCalled();
   });
@@ -147,7 +157,9 @@ describe("explainOrFallback — never throws, always answers", () => {
   it("clears the timer after a fast answer", async () => {
     vi.useFakeTimers();
     const client = clientFrom(async () => text(JSON.stringify(goodAnswer)));
-    await expect(explainOrFallback({ question: QUESTION, context, primary: openRouter(client) })).resolves.toMatchObject({
+    await expect(
+      explainOrFallback({ question: QUESTION, context, primary: openRouter(client) }),
+    ).resolves.toMatchObject({
       source: "openrouter",
     });
     expect(vi.getTimerCount()).toBe(0);

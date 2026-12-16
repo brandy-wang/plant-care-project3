@@ -5,23 +5,27 @@ import { AiOutputError, askPlant, QuestionSchema, type PlantAnswer } from "./exp
 import type { PlantContext } from "./plant-context";
 
 /** The whole answer, every provider included, gets this long; then the built-in explanation answers. */
-export const ASK_TIMEOUT_MS = 20_000;
-/** With a backup configured, Gemini gets at most this much of it; the backup gets whatever is left. */
-export const GEMINI_SHARE_MS = 10_000;
+export const ASK_TIMEOUT_MS = 30_000;
+/** With a backup configured, the primary gets at most this much of it; the backup gets whatever is left. */
+export const PRIMARY_SHARE_MS = 20_000;
 
 export type FallbackReason = "no-key" | "invalid-question" | "timeout" | "rate-limited" | "invalid-output" | "error";
 
+export type AiSource = "gemini" | "openrouter";
+
+/** An AI client plus the name shown with its answers. */
+export type Provider = { source: AiSource; client: AiClient };
+
 export type ExplainResult =
-  | ({ source: "gemini" | "openrouter" } & PlantAnswer)
-  | ({ source: "built-in"; fallbackReason: FallbackReason } & PlantAnswer);
+  ({ source: AiSource } & PlantAnswer) | ({ source: "built-in"; fallbackReason: FallbackReason } & PlantAnswer);
 
 type ExplainArgs = {
   question: string;
   context: PlantContext;
-  /** `null` when there is no GEMINI_API_KEY. */
-  client: AiClient | null;
-  /** OpenRouter, tried when Gemini fails or is missing; `null`/absent when there is no OPENROUTER_API_KEY. */
-  backup?: AiClient | null;
+  /** Asked first; `null` when its key isn't set. */
+  primary: Provider | null;
+  /** Asked when the primary fails or is missing; `null`/absent when its key isn't set. */
+  backup?: Provider | null;
   timeoutMs?: number;
 };
 
@@ -73,13 +77,13 @@ async function askWithTimeout(question: string, context: PlantContext, client: A
 }
 
 /**
- * Answer with Gemini when possible, else with the backup (OpenRouter), else with the built-in explanation.
+ * Answer with the primary when possible, else with the backup, else with the built-in explanation.
  * Never throws, and never takes longer than `timeoutMs` in all.
  */
 export async function explainOrFallback({
   question,
   context,
-  client,
+  primary,
   backup = null,
   timeoutMs = ASK_TIMEOUT_MS,
 }: ExplainArgs): Promise<ExplainResult> {
@@ -89,24 +93,24 @@ export async function explainOrFallback({
     return { source: "built-in", fallbackReason, ...builtInAnswer(context) };
   };
 
-  if (!client && !backup) return fallback("no-key");
+  if (!primary && !backup) return fallback("no-key");
   if (!QuestionSchema.safeParse(question).success) return fallback("invalid-question");
 
   const deadline = Date.now() + timeoutMs;
   let reason: FallbackReason = "no-key";
-  if (client) {
-    const budget = backup ? Math.min(GEMINI_SHARE_MS, timeoutMs) : timeoutMs;
+  if (primary) {
+    const budget = backup ? Math.min(PRIMARY_SHARE_MS, timeoutMs) : timeoutMs;
     try {
-      return { source: "gemini", ...(await askWithTimeout(question, context, client, budget)) };
+      return { source: primary.source, ...(await askWithTimeout(question, context, primary.client, budget)) };
     } catch (err) {
       reason = classify(err);
-      if (backup) console.warn(`[ai] gemini failed (${reason}); asking the backup`);
+      if (backup) console.warn(`[ai] ${primary.source} failed (${reason}); asking the backup`);
     }
   }
   const remaining = deadline - Date.now();
   if (backup && remaining > 0) {
     try {
-      return { source: "openrouter", ...(await askWithTimeout(question, context, backup, remaining)) };
+      return { source: backup.source, ...(await askWithTimeout(question, context, backup.client, remaining)) };
     } catch (err) {
       reason = classify(err);
     }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { explainOrFallback } from "@/lib/ai/explain-or-fallback";
+import { explainOrFallback, type Provider } from "@/lib/ai/explain-or-fallback";
 import { QuestionSchema } from "@/lib/ai/explainer";
 import { createGeminiClient } from "@/lib/ai/gemini-client";
 import { createOpenRouterClient } from "@/lib/ai/openrouter-client";
@@ -9,9 +9,9 @@ import { getDb, getPlant, listCareEvents } from "@/lib/db";
 import { askContextFor } from "@/lib/plants/ask-context";
 import type { StoredCareEvent } from "@/lib/plants/plant-status";
 
-// Room for the 20 s AI timeout (ASK_TIMEOUT_MS, Gemini and the backup together) plus the database reads, so Vercel never cuts the
+// Room for the 30 s AI timeout (ASK_TIMEOUT_MS, both providers together) plus the database reads, so Vercel never cuts the
 // function off before the built-in fallback can answer.
-export const maxDuration = 30;
+export const maxDuration = 45;
 
 // The client names one of its plants; it never sends context (that would let it inject arbitrary "plant data").
 const AskBody = z.strictObject({
@@ -44,14 +44,14 @@ export async function POST(request: Request) {
   const events = ((await listCareEvents(db, userId, plant.id, 50)) ?? []) as StoredCareEvent[];
 
   const context = askContextFor(plant, events, new Date());
-  // Server-only keys, both optional: Gemini first, the OpenRouter backup when Gemini fails, and with
-  // neither key the built-in explanation.
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const client = geminiKey ? createGeminiClient(geminiKey) : null;
+  // Server-only keys, both optional: OpenRouter first, Gemini when OpenRouter fails (Gemini's free tier is
+  // often overloaded), and with neither key the built-in explanation.
   const openRouterKey = process.env.OPENROUTER_API_KEY;
-  const backup = openRouterKey
-    ? createOpenRouterClient(openRouterKey, process.env.OPENROUTER_MODEL || undefined)
+  const primary: Provider | null = openRouterKey
+    ? { source: "openrouter", client: createOpenRouterClient(openRouterKey, process.env.OPENROUTER_MODEL || undefined) }
     : null;
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const backup: Provider | null = geminiKey ? { source: "gemini", client: createGeminiClient(geminiKey) } : null;
 
-  return Response.json(await explainOrFallback({ question: parsed.data.question, context, client, backup }));
+  return Response.json(await explainOrFallback({ question: parsed.data.question, context, primary, backup }));
 }

@@ -72,10 +72,10 @@ export function AskForm({ plantId, nickname }: { plantId: string; nickname: stri
               </>
             )}
             <p className="mt-3 text-xs text-zinc-600">
-              {answer.source === "gemini"
-                ? "Explained by Gemini, which is told to use only the numbers from Plantcast's model."
-                : answer.source === "openrouter"
-                  ? "Gemini couldn't answer, so a backup AI model (through OpenRouter) explained this. It is told to use only the numbers from Plantcast's model."
+              {answer.source === "openrouter"
+                ? "Explained by an AI model through OpenRouter, which is told to use only the numbers from Plantcast's model."
+                : answer.source === "gemini"
+                  ? "The main AI model couldn't answer, so Gemini explained this. It is told to use only the numbers from Plantcast's model."
                   : "The AI explainer wasn't available, so this is Plantcast's built-in explanation."}
             </p>
           </div>
