@@ -72,9 +72,12 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
       </p>
 
       {isSitter ? (
-        <p className="mt-6 rounded-2xl bg-[#f4f7f4] p-4">
-          You&apos;ve joined. Your daily tasks will show up here soon.
-        </p>
+        <Link
+          href="/sitter"
+          className="mt-6 flex h-12 items-center justify-center rounded-full bg-green-900 font-semibold text-white"
+        >
+          See today&apos;s tasks
+        </Link>
       ) : userId ? (
         <form action={acceptInvite} className="mt-6">
           <input type="hidden" name="token" value={token} />
