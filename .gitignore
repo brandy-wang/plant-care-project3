@@ -54,3 +54,14 @@ next-env.d.ts
 
 # Page snapshots and console logs written by the Playwright MCP
 /.playwright-mcp
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+# Clerk keyless/CLI files
+/.clerk/
+# local PGlite data
+/.pglite/

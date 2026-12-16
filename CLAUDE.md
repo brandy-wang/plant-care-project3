@@ -13,8 +13,13 @@ Owners manage plants; sitters only see today's tasks for shared plants.
 
 ## Tech stack
 - **Next.js 16** App Router in `src/app/`, React 19, TypeScript `strict`, Tailwind CSS v4.
-- **Postgres** (planned, via Vercel Postgres/Neon) and **Auth.js** for owner/sitter roles — not wired yet.
-- **Claude Agent SDK** agent (story 6) that calls model functions as tools; it must never compute advice itself.
+- **Postgres** on Neon (via the Vercel Marketplace) with **Drizzle ORM** (`drizzle-orm` 0.45.x, migrations in
+  `drizzle/`). Without `DATABASE_URL` the data layer uses in-process **PGlite** (local dev and all tests).
+- **Clerk** (`@clerk/nextjs`) for sign-in; roles (owner, plant sitter) and invites are our own tables.
+  Next 16 uses `src/proxy.ts` (not `middleware.ts`) for route protection.
+- **Gemini 4 Hydrogen** via `@google/genai`, optional: explains and answers questions using the model functions as
+  tools. It never computes care dates; with no `GEMINI_API_KEY` the app falls back to `src/lib/explain/`.
+- **Validation:** zod at every trust boundary (server actions, route handlers, LLM output).
 - **Testing:** Vitest (node env), fast-check property tests, Stryker mutation testing.
 - Deploy target: Vercel.
 - Local Node lives at `~/.local/node/bin` (no system Node). Prefix shell commands with
@@ -56,10 +61,43 @@ Owners manage plants; sitters only see today's tasks for shared plants.
 - **Mutation testing (Stryker)** on the model before merging model changes.
 - UI is checked by running the app; no snapshot tests.
 
+## Claude Code setup
+- **Hooks** (`.claude/settings.json`): PostToolUse formats every file Claude edits with Prettier; a Stop hook runs
+  the unit tests and blocks finishing while they fail (quality gate).
+- **Sub-agents** (`.claude/agents/`): `test-writer` (red step of TDD), `security-reviewer` (OWASP pass on a diff),
+  `clear-reviewer` (C.L.E.A.R. review of another agent's PR: Context, Logic, Evidence, Architecture, Risk).
+- **Skills** (`.claude/skills/`): `/story-check` (audit one user story); `/mockup` (HTML mockup + screenshot) arrives with PR #20.
+- **MCP** (`.mcp.json`): Playwright, for mockups and checking the running app.
+- **Pre-commit** (husky): secretlint blocks commits that contain keys or tokens.
+
+## Security (OWASP Top 10, 2021)
+- **A01 Broken access control:** every server action and query takes the user id from `await auth()` on the server
+  and scopes by it. Owners touch only their plants; sitters only shared plants, between the share's dates, and only
+  to log care. Never trust an id or role sent by the client.
+- **A02 Cryptographic failures:** invite tokens come from `crypto.randomBytes`, are stored only as a SHA-256 hash,
+  compared in constant time, and expire. Secrets live only in env vars; only `NEXT_PUBLIC_*` reaches the browser.
+- **A03 Injection:** parse all input with zod; Drizzle query builder or `sql` templates with bound values only.
+- **A04 Insecure design:** the LLM is advisory; dates always come from the tested model.
+- **A05 Security misconfiguration:** no debug routes; `.env*` never committed (pre-commit secretlint, CI Gitleaks).
+- **A06 Vulnerable components:** `npm audit --audit-level=high` must pass in CI.
+- **A07 Identification and authentication failures:** Clerk handles sessions; `src/proxy.ts` protects app routes.
+- **A08 Software and data integrity:** lockfile committed; CI installs with `npm ci`.
+- **A09 Logging failures:** log server errors without user data; show users a generic message.
+- **A10 SSRF:** the server only calls fixed hosts (Clerk, Neon, Gemini); never fetch a user-supplied URL.
+- **LLM data:** prompts to Gemini carry plant data only (no names, emails, tokens or precise location).
+
+## Definition of Done (every PR)
+- Acceptance criteria in the linked issue are met and checked off in the PR.
+- Tests pass (`npm test`, typecheck, lint, format); `src/lib/**` coverage stays ≥ 70 %; TDD features have the
+  failing test committed before the implementation.
+- **Security:** no secrets in the diff; input validated with zod; data access scoped to the signed-in user;
+  `security-reviewer` run on PRs touching auth, data access, invites or the LLM.
+- PR has a C.L.E.A.R. review and an AI disclosure (tool, % AI-generated, human review).
+
 ## Do
 - Read the relevant guide in `node_modules/next/dist/docs/` before writing routes or server components
   (Next 16 + `cacheComponents` differ from older Next.js).
-- Run `npm test && npm run typecheck && npm run lint` before every commit.
+- Run `npm test && npm run typecheck && npm run lint && npm run format:check` before every commit.
 - Keep commits small and phase-labelled so the history shows Explore→Plan→Implement→Commit and red/green/refactor.
 - Use Plan mode for anything touching more than two files.
 - Compute test reference values with unrounded arithmetic (a quick `python3 -c` is fine); hand-rounded

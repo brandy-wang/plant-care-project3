@@ -11,14 +11,30 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "mutate": "stryker run",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "secrets": "secretlint \"**/*\"",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "e2e": "playwright test",
+    "prepare": "husky"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.15.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@google/genai": "^3.9.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.3.19",
+    "@playwright/test": "^1.66.0",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/turbopack": "4.3.3",
@@ -26,9 +42,13 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.1",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "fast-check": "^4.11.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.3",
+    "secretlint": "^14.1.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.1"
