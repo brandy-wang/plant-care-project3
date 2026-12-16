@@ -1,4 +1,4 @@
-import { getPlant, listCareEvents, logOwnerCareEvent, type Db } from "@/lib/db";
+import { getPlant, listCareEvents, logOwnerCareEvent, type CareEventRow, type Db, type SitterCareKind } from "@/lib/db";
 import type { CareEventKind } from "@/lib/schedule";
 import { plantStatus } from "./plant-status";
 
@@ -35,4 +35,14 @@ export async function recordOwnerCare(
     newPotDiameterCm: kind === "repot" ? (extra.newPotDiameterCm ?? null) : null,
     ...snapshot,
   });
+}
+
+export async function recordSitterCare(
+  _db: Db,
+  _sitterId: string,
+  _plantId: string,
+  _kind: SitterCareKind,
+  _on: string,
+): Promise<CareEventRow | null> {
+  throw new Error("not implemented");
 }
