@@ -147,10 +147,11 @@ jobs:
         run: echo "::notice::Clerk secrets are not set; running E2E without Clerk keys."
       - run: npx playwright install --with-deps chromium
       # playwright.config.ts builds and starts the production app on :3000.
-      # The signed-in flow needs a Clerk test user; it is skipped when E2E_OWNER_EMAIL is not set.
+      # The signed-in flows need Clerk test users; each is skipped when its E2E_*_EMAIL is not set.
       - run: npm run e2e
         env:
           E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+          E2E_SITTER_EMAIL: ${{ secrets.E2E_SITTER_EMAIL }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

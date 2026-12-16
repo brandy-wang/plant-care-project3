@@ -1,4 +1,13 @@
-import { getPlant, listCareEvents, logOwnerCareEvent, type Db } from "@/lib/db";
+import {
+  getPlant,
+  listCareEvents,
+  listSitterPlants,
+  logOwnerCareEvent,
+  logSitterCareEvent,
+  type CareEventRow,
+  type Db,
+  type SitterCareKind,
+} from "@/lib/db";
 import type { CareEventKind } from "@/lib/schedule";
 import { plantStatus } from "./plant-status";
 
@@ -35,4 +44,30 @@ export async function recordOwnerCare(
     newPotDiameterCm: kind === "repot" ? (extra.newPotDiameterCm ?? null) : null,
     ...snapshot,
   });
+}
+
+/**
+ * Log care as the sitter on date `on` (a plant shared with them that day only): same double-tap rule and
+ * prediction snapshot as `recordOwnerCare`, so sitter care feeds calibration and accuracy. Null when not allowed.
+ */
+export async function recordSitterCare(
+  db: Db,
+  sitterId: string,
+  plantId: string,
+  kind: SitterCareKind,
+  on: string,
+): Promise<CareEventRow | null> {
+  const shared = (await listSitterPlants(db, sitterId, on)).find((s) => s.plant.id === plantId);
+  if (!shared) return null;
+  const sameDay = shared.events.find((e) => e.kind === kind && e.on === on);
+  if (sameDay) return sameDay;
+  let snapshot = {};
+  if (kind === "water") {
+    const { modelPrediction } = plantStatus(shared.plant, shared.events as Parameters<typeof plantStatus>[1], on);
+    snapshot = {
+      predictedEarliestDays: modelPrediction.earliestDays,
+      predictedLatestDays: modelPrediction.latestDays,
+    };
+  }
+  return logSitterCareEvent(db, sitterId, plantId, { kind, on, ...snapshot });
 }
