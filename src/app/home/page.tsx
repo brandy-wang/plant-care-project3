@@ -5,7 +5,7 @@ import { TaskIcon } from "@/components/task-icon";
 import { requireUserId } from "@/lib/auth/session";
 import { CARE_CATEGORIES } from "@/lib/catalog/categories";
 import { getSpecies } from "@/lib/catalog/species";
-import { getDb, listCareEventsForOwner, listPlants, type Plant } from "@/lib/db";
+import { getDb, listCareEventsForOwner, listPlants, listSitterPlants, type Plant } from "@/lib/db";
 import { plantStatus, type PlantStatus, type StoredCareEvent } from "@/lib/plants/plant-status";
 import { todayIn } from "@/lib/plants/today";
 import type { DueTask } from "@/lib/schedule";
@@ -28,6 +28,21 @@ function waterLabel({ waterIn, tasks }: PlantStatus): string {
 function lightLabel(plant: Plant, status: PlantStatus): string {
   const where = plant.windowDirection ?? "?";
   return `${status.light.dli < 2 ? "Low" : status.light.dli < 6 ? "Medium" : "Bright"} · ${where}`;
+}
+
+/** A way into the sitter view for anyone looking after someone else's plants today. */
+async function SitterLink() {
+  const userId = await requireUserId();
+  const shared = await listSitterPlants(await getDb(), userId, todayIn());
+  if (shared.length === 0) return null;
+  return (
+    <Link
+      href="/sitter"
+      className="mt-4 flex h-12 items-center justify-center rounded-full bg-green-900 font-semibold text-white"
+    >
+      Plants you&apos;re looking after ({shared.length})
+    </Link>
+  );
 }
 
 async function OwnerHome() {
@@ -153,6 +168,9 @@ export default function HomePage() {
           + Add plant
         </Link>
       </div>
+      <Suspense>
+        <SitterLink />
+      </Suspense>
       <Suspense fallback={<p className="mt-4 text-zinc-500">Loading…</p>}>
         <OwnerHome />
       </Suspense>

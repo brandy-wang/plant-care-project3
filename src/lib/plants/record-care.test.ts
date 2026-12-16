@@ -1,8 +1,9 @@
-import { beforeAll, expect, it } from "vitest";
-import { createPlant, createTestDb, getPlant, listCareEvents, type Db } from "@/lib/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { acceptShare, createPlant, createShare, createTestDb, getPlant, listCareEvents, type Db } from "@/lib/db";
+import { newInviteToken } from "@/lib/sharing/invite-token";
 import { addDays } from "@/lib/schedule";
 import { plantStatus, type StoredCareEvent } from "./plant-status";
-import { recordOwnerCare } from "./record-care";
+import { recordOwnerCare, recordSitterCare } from "./record-care";
 
 let db: Db;
 beforeAll(async () => {
@@ -57,4 +58,39 @@ it("logging the same care twice on one day (a double tap on Done) records it onc
   const again = await recordOwnerCare(db, "owner", plant.id, "water", "2026-12-12");
   expect(again?.id).toBe(first?.id);
   expect((await listCareEvents(db, "owner", plant.id))?.length).toBe(1);
+});
+
+describe("AC3 (#36) — recordSitterCare", () => {
+  const SITTER = "sitter_sam";
+  async function sharedPlant(startsOn = "2026-12-10", endsOn = "2026-12-20") {
+    const plant = await createPlant(db, "owner", input);
+    const { tokenHash } = newInviteToken();
+    await createShare(db, "owner", { tokenHash, plantIds: [plant.id], startsOn, endsOn });
+    await acceptShare(db, SITTER, tokenHash, startsOn);
+    return plant;
+  }
+
+  it("a sitter's watering is logged as the sitter and stores the predicted range", async () => {
+    const plant = await sharedPlant();
+    const event = await recordSitterCare(db, SITTER, plant.id, "water", "2026-12-12");
+    expect(event).toMatchObject({ actorRole: "sitter", actorId: SITTER, kind: "water", on: "2026-12-12" });
+    expect(event!.predictedEarliestDays).toBeGreaterThanOrEqual(1);
+    expect(event!.predictedLatestDays!).toBeGreaterThanOrEqual(event!.predictedEarliestDays!);
+  });
+
+  it("a double tap on the same day returns the first event", async () => {
+    const plant = await sharedPlant();
+    const first = await recordSitterCare(db, SITTER, plant.id, "soil_wet", "2026-12-12");
+    const again = await recordSitterCare(db, SITTER, plant.id, "soil_wet", "2026-12-12");
+    expect(again?.id).toBe(first!.id);
+    expect((await listCareEvents(db, "owner", plant.id))?.length).toBe(1);
+  });
+
+  it("null for a plant not shared with the sitter that day", async () => {
+    const plant = await sharedPlant();
+    expect(await recordSitterCare(db, SITTER, plant.id, "water", "2026-12-21")).toBeNull();
+    expect(await recordSitterCare(db, "stranger", plant.id, "water", "2026-12-12")).toBeNull();
+    const unshared = await createPlant(db, "owner", input);
+    expect(await recordSitterCare(db, SITTER, unshared.id, "water", "2026-12-12")).toBeNull();
+  });
 });

@@ -14,7 +14,7 @@ export async function acceptInvite(formData: FormData): Promise<void> {
   const sitterId = await requireUserId();
   const token = tokenSchema.safeParse(formData.get("token"));
   if (!token.success) redirect("/home");
-  await acceptShare(await getDb(), sitterId, hashInviteToken(token.data), todayIn());
-  // Back to the invite page, which shows "you're in" or the generic "this link doesn't work".
-  redirect(`/invite/${token.data}`);
+  const check = await acceptShare(await getDb(), sitterId, hashInviteToken(token.data), todayIn());
+  // Joined: straight to today's tasks. Otherwise back to the invite page, which shows why in generic words.
+  redirect(check.ok ? "/sitter" : `/invite/${token.data}`);
 }
