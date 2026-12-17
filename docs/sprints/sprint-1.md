@@ -77,12 +77,22 @@ Async comments on [#17](https://github.com/brandy-wang/plant-care-project3/issue
 - Post standups on time.
 
 ### Brandy
+_Drafted by Claude Code from the commit history, issues and CI runs; Brandy to edit._
 
 **What went well**
+- The planning work paid off for my lane too. #35 had acceptance criteria and the `share-invite` and
+  `sitter-join` mockups before I started, so I knew what to build.
+- The repo's Claude Code setup (CLAUDE.md rules, hooks, sub-agents) worked for my lane without changes.
 
 **What didn't**
+- Neither of my issues finished in Sprint 1. #34 (platform) and #35 (invite link) both carried over.
+- I was blocked on the Clerk keys, so the deploy and the CI secrets weren't set up, and E2E stayed red in CI.
+- I didn't post standups on schedule.
 
-**What she'll change in Sprint 2**
+**What I'll change in Sprint 2**
+- Get the keys, secrets and deploy done first, since three CI stages depend on them.
+- Build #35 test-first, then #36 on top of it.
+- Post standups on #17.
 
 ---
 _Planning section and Chenxi's retro drafted by Claude Code from the plan on #17, the milestone and Chenxi's notes; edited by: ___._
