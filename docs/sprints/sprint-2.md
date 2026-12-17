@@ -70,12 +70,31 @@ _Drafted at 18:30; update at the freeze._
 - Generate only as much code as one of us can review in a sitting, and review each other's PRs as they land.
 
 ### Brandy
+_Drafted by Claude Code from the commit history, PRs and CI runs; Brandy to edit._
 
 **What went well**
+- The sitter role shipped: #35 invite link (#56) and #36 sitter today view (#57, landed on `main` by #59).
+  The core logic was built test-first, red before green.
+- Security held up. Tokens come from `crypto.randomBytes`, only their SHA-256 hash is stored, and sitters
+  can only see shared plants between the share's dates. The security-reviewer found one medium issue in #35,
+  fixed before merge, and none high or medium in #36.
+- The browser test caught a bug the unit tests missed: a signed-out visitor was shown "joined", because a
+  missing user id (`null`) matched an unclaimed invite's empty sitter (`null`).
+- Once the secrets were in, CI went fully green on `main`: 380 unit and integration tests at 96% coverage,
+  and 8 E2E tests, including owner shares → sitter marks Done.
 
 **What didn't**
+- My lane landed late. #35 and #36 were built and merged between about 22:40 and 23:30, after the 20:00
+  dev-complete time.
+- E2E failed in CI on my PRs, and on `main` too, until I added the Clerk and test-account secrets at 23:10.
+  At first I thought it was my code.
+- I stacked #57 on #56. It was merged into the #35 branch instead of `main`, so it needed #59 to land.
+- Most review on my PRs came from sub-agents, not from Chenxi.
 
-**What she'd change next time**
+**What I'd change next time**
+- Set up the platform and secrets on day 0, before any feature work.
+- Keep PRs independent, or retarget a stacked PR to `main` before it's merged.
+- Write the browser test alongside the first acceptance criterion, not at the end.
 
 ---
 _Planning section and Chenxi's retro drafted by Claude Code from the plan on #17, the milestone and Chenxi's notes; edited by: ___._
